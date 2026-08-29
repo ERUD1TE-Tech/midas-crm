@@ -8,7 +8,8 @@ const ORIGINAL_ENV = { ...process.env };
 
 function resetEnv() {
   for (const key of Object.keys(process.env)) {
-    if (key.startsWith('WHATSAPP_') || key.startsWith('SENDGRID_')) delete process.env[key];
+    if (key.startsWith('WHATSAPP_') || key.startsWith('SENDGRID_') || key.startsWith('FACEBOOK_')
+      || key.startsWith('INSTAGRAM_') || key.startsWith('META_')) delete process.env[key];
   }
   Object.assign(process.env, ORIGINAL_ENV);
 }
@@ -17,10 +18,13 @@ describe('server/app (no adapters configured)', () => {
   beforeEach(() => { resetEnv(); _resetAdapters(); });
   afterEach(() => { resetEnv(); _resetAdapters(); });
 
-  it('reports both adapters unconfigured on /healthz', async () => {
+  it('reports all adapters unconfigured on /healthz', async () => {
     const res = await request(createApp()).get('/healthz');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: 'ok', adapters: { whatsapp: false, email: false } });
+    expect(res.body).toEqual({
+      status: 'ok',
+      adapters: { whatsapp: false, email: false, facebook: false, instagram: false },
+    });
   });
 
   it('returns 501 (not 500) for an unconfigured send request', async () => {
@@ -119,6 +123,55 @@ describe('server/app (Email adapter configured)', () => {
     process.env.SENDGRID_INBOUND_SHARED_SECRET = 'topsecret';
     _resetAdapters();
     const res = await request(createApp()).post('/webhooks/email?secret=wrong').field('from', 'a@b.com').field('text', 'hi');
+    expect(res.status).toBe(403);
+  });
+});
+
+describe.each([
+  ['facebook', '/webhooks/facebook', {
+    FACEBOOK_PAGE_ACCESS_TOKEN: 'tok', META_VERIFY_TOKEN: 'verify-me', META_APP_SECRET: 'app-secret',
+  }, {
+    entry: [{ messaging: [{ sender: { id: 'psid1' }, timestamp: Date.now(), message: { mid: 'm1', text: 'hi' } }] }],
+  }],
+  ['instagram', '/webhooks/instagram', {
+    INSTAGRAM_ACCESS_TOKEN: 'tok', INSTAGRAM_USER_ID: 'ig1', META_VERIFY_TOKEN: 'verify-me', META_APP_SECRET: 'app-secret',
+  }, {
+    entry: [{ messaging: [{ sender: { id: 'igsid1' }, timestamp: Date.now(), message: { mid: 'm1', text: 'hi' } }] }],
+  }],
+])('server/app (%s adapter configured)', (channel, path, env, webhookPayload) => {
+  beforeEach(() => { resetEnv(); Object.assign(process.env, env); _resetAdapters(); });
+  afterEach(() => { resetEnv(); _resetAdapters(); });
+
+  it(`reports ${channel} configured on /healthz`, async () => {
+    const res = await request(createApp()).get('/healthz');
+    expect(res.body.adapters[channel]).toBe(true);
+  });
+
+  it('completes the GET webhook verification handshake', async () => {
+    const res = await request(createApp()).get(path).query({
+      'hub.mode': 'subscribe', 'hub.verify_token': 'verify-me', 'hub.challenge': 'CHALLENGE1',
+    });
+    expect(res.status).toBe(200);
+    expect(res.text).toBe('CHALLENGE1');
+  });
+
+  it('accepts a correctly-signed POST webhook and stores the normalized message', async () => {
+    const app = createApp();
+    const rawBody = JSON.stringify(webhookPayload);
+    const signature = 'sha256=' + createHmac('sha256', 'app-secret').update(rawBody).digest('hex');
+
+    const postRes = await request(app).post(path)
+      .set('Content-Type', 'application/json').set('x-hub-signature-256', signature).send(rawBody);
+    expect(postRes.status).toBe(200);
+
+    const messagesRes = await request(app).get('/api/messages');
+    expect(messagesRes.body).toHaveLength(1);
+    expect(messagesRes.body[0].text).toBe('hi');
+    expect(messagesRes.body[0].channel).toBe(channel);
+  });
+
+  it('rejects a POST webhook with an invalid signature', async () => {
+    const res = await request(createApp()).post(path).set('x-hub-signature-256', 'sha256=bad').send({ entry: [] });
     expect(res.status).toBe(403);
   });
 });

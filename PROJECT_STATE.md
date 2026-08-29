@@ -63,8 +63,26 @@ Verified by reading `src/` and running the dev server:
   the client-safe mocks directly during the pitch demo — no reason to add a
   server round-trip with nothing real behind it yet). Smoke-tested by actually
   running the process and hitting it with `curl`, not just via supertest.
-- 37 tests passing via vitest (`npm test`) — 23 connector-layer + 4 UI-wiring +
-  10 server tests (added across this cycle).
+- **New (2026-08-29): Facebook + Instagram connectors**, following the same
+  pattern as WhatsApp/email. Both share Meta's `entry[].messaging[]` webhook
+  envelope (verified via research against Meta's own docs) — factored into a
+  shared `src/connectors/meta/normalizeMessaging.js` core rather than
+  duplicated per channel. `CONNECTED_CHANNELS` in `MidasContext.jsx` now
+  covers all four; a new `resolveChannelAddress` helper handles walk-in
+  social contacts with no CRM customer record (Facebook/Instagram enquiries
+  fall back to a stable per-conversation id, since a real integration would
+  capture the real PSID/IGSID from the contact's first inbound message —
+  this repo's mock data predates that field). `server/` gained matching
+  webhook routes via a shared `registerMetaWebhook` helper (WhatsApp/
+  Facebook/Instagram all use the same GET-handshake + HMAC-signature pattern).
+- 58 tests passing via vitest (`npm test`) — connector-layer + UI-wiring +
+  server tests, all added across this steward run.
+- Known lower-confidence area: Facebook/Instagram's webhook GET-handshake and
+  signature-verification mechanism was *inferred* to be Meta's shared,
+  generic Graph API Webhooks mechanism (same as WhatsApp's, already verified)
+  rather than independently re-verified against Messenger/Instagram-specific
+  docs this round — flagged in the adapter source comments; revisit if this
+  ever needs to go live and the behavior doesn't match.
 
 ## Known defects
 
@@ -79,11 +97,11 @@ Verified by reading `src/` and running the dev server:
   reading was a misread of a 3M logo in the source page's supplier carousel).
   Preserved the original readings inline, marked superseded, rather than deleting
   them. The running app's own UI already correctly used orange throughout.
-- **Stray red hex in source**: `MidasContext.jsx` hardcodes `avatarColor: '#E4002B'`
-  (a red) for newly-created enquiry avatars — inconsistent with the corrected orange
-  brand identity. Not yet confirmed whether this is visually noticeable in practice
-  (avatar colors elsewhere may be assigned differently) — needs a look before calling
-  it a real defect vs. an intentional accent color.
+- ~~**Stray red hex in source**~~ — **investigated 2026-08-29, not a defect.**
+  `avatarColor` is a varied per-contact palette (8+ distinct colors across
+  `enquiries.js`/`customers.js`) for visually distinguishing conversations in
+  list UIs — unrelated to brand identity. The prior framing of this as a
+  brand inconsistency was a mistaken premise; no code change needed.
 - **Large single JS bundle**: `vite.config.js` deliberately forces one inlined
   `app.js`/`app.css` (no code-splitting) so the build stays a portable, single-file-
   ish artifact for pitch distribution — `npm run build` warns the resulting chunk is

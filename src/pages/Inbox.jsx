@@ -28,7 +28,7 @@ const aiDraft = (c) => {
 export default function Inbox() {
   const navigate = useNavigate();
   const { enquiries, replyEnquiry, setConversationStatus, assignEnquiry, addNote, markRead, createQuote, showToast, simulateInboundMessage } = useMidas();
-  const CONNECTED_CHANNELS = ['whatsapp', 'email'];
+  const CONNECTED_CHANNELS = ['whatsapp', 'email', 'facebook', 'instagram'];
 
   const [statusTab, setStatusTab] = useState('open');
   const [channelFilter, setChannelFilter] = useState('all');

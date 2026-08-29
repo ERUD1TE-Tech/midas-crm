@@ -7,11 +7,27 @@ import { branches } from '../data/branches';
 import { getAdapter } from '../connectors/registry.js';
 
 // Channels with a real (mock-for-now) connector adapter behind them, per
-// docs/CONNECTORS.md. Other channels (facebook/instagram/tiktok/webchat/
-// counter) fall back to local-only simulation until their adapters are built
-// (see PROJECT_TASKS.md T6) — replyEnquiry/simulateInboundMessage below
-// branch on this rather than assuming every channel has one.
-const CONNECTED_CHANNELS = ['whatsapp', 'email'];
+// docs/CONNECTORS.md. Other channels (tiktok/webchat/counter) fall back to
+// local-only simulation until their adapters are built — replyEnquiry/
+// simulateInboundMessage below branch on this rather than assuming every
+// channel has one.
+const CONNECTED_CHANNELS = ['whatsapp', 'email', 'facebook', 'instagram'];
+
+/**
+ * Resolve the provider-specific "address" to send to for a given enquiry.
+ * WhatsApp/email use the customer's real phone/email on file. Facebook/
+ * Instagram identify contacts by a provider-assigned PSID/IGSID that a real
+ * integration would capture from the sender field of their first inbound
+ * webhook message and store on the contact record — this repo's mock data
+ * predates that field, so it falls back to a stable per-conversation id
+ * (fine for the mock adapters, which only need *a* string, not a real one).
+ */
+function resolveChannelAddress(channel, enq, customer) {
+  if (channel === 'whatsapp') return customer?.phone;
+  if (channel === 'email') return customer?.email;
+  if (channel === 'facebook' || channel === 'instagram') return customer?.id || enq.customerId || enq.id;
+  return null;
+}
 
 const MidasContext = createContext(null);
 
@@ -70,7 +86,7 @@ export function MidasProvider({ children }) {
 
     if (enq && CONNECTED_CHANNELS.includes(resolvedChannel)) {
       const customer = customers.find(c => c.id === enq.customerId);
-      const to = resolvedChannel === 'whatsapp' ? customer?.phone : customer?.email;
+      const to = resolveChannelAddress(resolvedChannel, enq, customer);
       if (to) {
         const adapter = getAdapter(resolvedChannel);
         const result = await adapter.sendMessage({ to, text, subject: enq.subject });
@@ -99,13 +115,15 @@ export function MidasProvider({ children }) {
     const enq = enquiries.find(e => e.id === id);
     if (!enq || !CONNECTED_CHANNELS.includes(enq.channel)) return;
     const customer = customers.find(c => c.id === enq.customerId);
-    const from = enq.channel === 'whatsapp' ? customer?.phone : customer?.email;
+    const from = resolveChannelAddress(enq.channel, enq, customer);
     if (!from) return;
 
     const adapter = getAdapter(enq.channel);
     const normalized = enq.channel === 'whatsapp'
       ? adapter.simulateInbound({ from, text, contactName: enq.customerName })
-      : adapter.simulateInbound({ from, text, subject: enq.subject });
+      : enq.channel === 'email'
+        ? adapter.simulateInbound({ from, text, subject: enq.subject })
+        : adapter.simulateInbound({ from, text });
 
     setEnquiries(prev => prev.map(e => e.id === id
       ? { ...e, unread: true, lastActivity: new Date().toISOString(),

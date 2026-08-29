@@ -12,7 +12,7 @@
 
 import express from 'express';
 import multer from 'multer';
-import { getWhatsAppAdapter, getEmailAdapter } from './adapters.js';
+import { getWhatsAppAdapter, getEmailAdapter, getFacebookAdapter, getInstagramAdapter } from './adapters.js';
 import { emailWebhookSecretFromEnv } from './config.js';
 
 const upload = multer(); // parses multipart/form-data into req.body, no disk storage
@@ -31,41 +31,54 @@ export function createApp() {
       adapters: {
         whatsapp: Boolean(getWhatsAppAdapter()),
         email: Boolean(getEmailAdapter()),
+        facebook: Boolean(getFacebookAdapter()),
+        instagram: Boolean(getInstagramAdapter()),
       },
     });
   });
 
-  // --- WhatsApp -------------------------------------------------------
+  // --- WhatsApp / Facebook / Instagram ---------------------------------
+  // All three share Meta's generic Graph API Webhooks mechanism: a GET
+  // verification handshake and an X-Hub-Signature-256 HMAC on POST bodies
+  // (see src/connectors/*/realAdapter.js for the per-channel caveats on this
+  // being inferred-shared rather than independently re-verified per product).
+  // One route-registration helper, three adapters — avoids three near-
+  // identical copies of the same route logic.
+  function registerMetaWebhook(path, getAdapterFn) {
+    app.get(path, (req, res) => {
+      const adapter = getAdapterFn();
+      if (!adapter) return res.status(501).json({ error: `${path} adapter not configured` });
 
-  app.get('/webhooks/whatsapp', (req, res) => {
-    const adapter = getWhatsAppAdapter();
-    if (!adapter) return res.status(501).json({ error: 'whatsapp adapter not configured' });
-
-    const result = adapter.verifyWebhook({
-      mode: req.query['hub.mode'],
-      verifyToken: req.query['hub.verify_token'],
-      challenge: req.query['hub.challenge'],
-    });
-    if (result === false) return res.sendStatus(403);
-    res.status(200).send(result);
-  });
-
-  app.post('/webhooks/whatsapp',
-    express.json({ verify: (req, _res, buf) => { req.rawBody = buf.toString('utf8'); } }),
-    (req, res) => {
-      const adapter = getWhatsAppAdapter();
-      if (!adapter) return res.status(501).json({ error: 'whatsapp adapter not configured' });
-
-      const verified = adapter.verifyWebhook({
-        signatureHeader: req.get('x-hub-signature-256'),
-        rawBody: req.rawBody,
+      const result = adapter.verifyWebhook({
+        mode: req.query['hub.mode'],
+        verifyToken: req.query['hub.verify_token'],
+        challenge: req.query['hub.challenge'],
       });
-      if (!verified) return res.sendStatus(403);
-
-      const normalized = adapter.normalizeInbound(req.body);
-      receivedMessages.push(...normalized);
-      res.sendStatus(200);
+      if (result === false) return res.sendStatus(403);
+      res.status(200).send(result);
     });
+
+    app.post(path,
+      express.json({ verify: (req, _res, buf) => { req.rawBody = buf.toString('utf8'); } }),
+      (req, res) => {
+        const adapter = getAdapterFn();
+        if (!adapter) return res.status(501).json({ error: `${path} adapter not configured` });
+
+        const verified = adapter.verifyWebhook({
+          signatureHeader: req.get('x-hub-signature-256'),
+          rawBody: req.rawBody,
+        });
+        if (!verified) return res.sendStatus(403);
+
+        const normalized = adapter.normalizeInbound(req.body);
+        receivedMessages.push(...normalized);
+        res.sendStatus(200);
+      });
+  }
+
+  registerMetaWebhook('/webhooks/whatsapp', getWhatsAppAdapter);
+  registerMetaWebhook('/webhooks/facebook', getFacebookAdapter);
+  registerMetaWebhook('/webhooks/instagram', getInstagramAdapter);
 
   // --- Email (SendGrid Inbound Parse) ---------------------------------
 
@@ -88,9 +101,11 @@ export function createApp() {
 
   app.post('/api/send', express.json(), async (req, res) => {
     const { channel, ...msg } = req.body || {};
-    const adapter = channel === 'whatsapp' ? getWhatsAppAdapter()
-      : channel === 'email' ? getEmailAdapter()
-        : null;
+    const adapterGetters = {
+      whatsapp: getWhatsAppAdapter, email: getEmailAdapter,
+      facebook: getFacebookAdapter, instagram: getInstagramAdapter,
+    };
+    const adapter = adapterGetters[channel]?.();
     if (!adapter) return res.status(501).json({ error: `"${channel}" adapter not configured or unknown` });
 
     const result = await adapter.sendMessage(msg);

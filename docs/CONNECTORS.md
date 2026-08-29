@@ -67,6 +67,11 @@ UI action (e.g. "Send reply" button)
 | WhatsApp webhook verification (GET handshake + HMAC signature) | Real, implemented, tested |
 | Email (SendGrid) inbound normalization | Real, implemented, tested against SendGrid's documented fixture |
 | Email outbound request/response contract | Real, implemented, tested against a mocked Mail Send call |
+| Facebook Messenger inbound normalization | Real, implemented, tested against Meta's documented fixture |
+| Facebook outbound request/response contract | Real, implemented, tested against a mocked Send API call |
+| Instagram Messaging inbound normalization | Real, implemented, tested against Meta's documented fixture |
+| Instagram outbound request/response contract | Real, implemented, tested against a mocked Send API call |
+| Facebook/Instagram webhook signature verification | Implemented, tested — but *inferred* to share WhatsApp's mechanism rather than independently re-verified per product (see PROJECT_STATE.md) |
 | Mock adapters usable in the current SPA today | Real, working, zero setup |
 | A running backend to host the real adapters | **Built 2026-08-29** — `server/` (Express). See "The server" below. |
 | Actual Meta Business / SendGrid accounts, API keys, verified domain/MX | **Cannot be created by an AI agent** — needs the user |

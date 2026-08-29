@@ -26,3 +26,20 @@ export function emailConfigFromEnv() {
 export function emailWebhookSecretFromEnv() {
   return process.env.SENDGRID_INBOUND_SHARED_SECRET;
 }
+
+export function facebookConfigFromEnv() {
+  return {
+    pageAccessToken: process.env.FACEBOOK_PAGE_ACCESS_TOKEN,
+    verifyToken: process.env.META_VERIFY_TOKEN,
+    appSecret: process.env.META_APP_SECRET,
+  };
+}
+
+export function instagramConfigFromEnv() {
+  return {
+    accessToken: process.env.INSTAGRAM_ACCESS_TOKEN,
+    igUserId: process.env.INSTAGRAM_USER_ID,
+    verifyToken: process.env.META_VERIFY_TOKEN,
+    appSecret: process.env.META_APP_SECRET,
+  };
+}

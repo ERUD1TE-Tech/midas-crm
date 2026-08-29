@@ -7,10 +7,14 @@
 
 import { WhatsAppMockAdapter } from './whatsapp/mockAdapter.js';
 import { EmailMockAdapter } from './email/mockAdapter.js';
+import { FacebookMockAdapter } from './facebook/mockAdapter.js';
+import { InstagramMockAdapter } from './instagram/mockAdapter.js';
 
 const mockAdapters = {
   whatsapp: () => new WhatsAppMockAdapter(),
   email: () => new EmailMockAdapter(),
+  facebook: () => new FacebookMockAdapter(),
+  instagram: () => new InstagramMockAdapter(),
 };
 
 const instances = new Map();

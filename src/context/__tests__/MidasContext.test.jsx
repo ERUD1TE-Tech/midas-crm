@@ -63,12 +63,41 @@ describe('MidasContext connector wiring', () => {
     expect(updated.unread).toBe(true);
   });
 
-  it('does nothing for channels without a connected adapter (e.g. facebook) rather than throwing', () => {
+  it('does nothing for channels without a connected adapter (e.g. tiktok) rather than throwing', () => {
+    const { result } = setup();
+    const tiktokEnquiry = result.current.enquiries.find(e => e.channel === 'tiktok');
+    if (!tiktokEnquiry) return; // fixture data may not include one; not this test's concern
+    expect(() => act(() => {
+      result.current.simulateInboundMessage(tiktokEnquiry.id, 'hello');
+    })).not.toThrow();
+  });
+
+  it('replyEnquiry on a Facebook enquiry (no customer record) still routes through the Facebook adapter', async () => {
     const { result } = setup();
     const fbEnquiry = result.current.enquiries.find(e => e.channel === 'facebook');
-    if (!fbEnquiry) return; // fixture data may not include one; not this test's concern
-    expect(() => act(() => {
-      result.current.simulateInboundMessage(fbEnquiry.id, 'hello');
-    })).not.toThrow();
+    expect(fbEnquiry).toBeTruthy();
+    expect(fbEnquiry.customerId).toBeNull(); // walk-in social contact, no CRM record — exercises the fallback address
+
+    await act(async () => {
+      await result.current.replyEnquiry(fbEnquiry.id, 'Ja, ons het een in voorraad', 'facebook');
+    });
+
+    const adapter = getAdapter('facebook');
+    expect(adapter.sentLog).toHaveLength(1);
+  });
+
+  it('simulateInboundMessage works for Instagram (no customer record)', () => {
+    const { result } = setup();
+    const igEnquiry = result.current.enquiries.find(e => e.channel === 'instagram');
+    expect(igEnquiry).toBeTruthy();
+
+    act(() => {
+      result.current.simulateInboundMessage(igEnquiry.id, 'Do you have it in blue?');
+    });
+
+    const updated = result.current.enquiries.find(e => e.id === igEnquiry.id);
+    const lastMsg = updated.thread[updated.thread.length - 1];
+    expect(lastMsg.dir).toBe('inbound');
+    expect(lastMsg.text).toBe('Do you have it in blue?');
   });
 });

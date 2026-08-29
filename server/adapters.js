@@ -6,12 +6,20 @@
 
 import { WhatsAppRealAdapter } from '../src/connectors/whatsapp/realAdapter.js';
 import { EmailRealAdapter } from '../src/connectors/email/realAdapter.js';
-import { whatsappConfigFromEnv, emailConfigFromEnv } from './config.js';
+import { FacebookRealAdapter } from '../src/connectors/facebook/realAdapter.js';
+import { InstagramRealAdapter } from '../src/connectors/instagram/realAdapter.js';
+import {
+  whatsappConfigFromEnv, emailConfigFromEnv, facebookConfigFromEnv, instagramConfigFromEnv,
+} from './config.js';
 
 let whatsappAdapter;
 let emailAdapter;
+let facebookAdapter;
+let instagramAdapter;
 let warnedWhatsapp = false;
 let warnedEmail = false;
+let warnedFacebook = false;
+let warnedInstagram = false;
 
 export function getWhatsAppAdapter() {
   if (whatsappAdapter !== undefined) return whatsappAdapter;
@@ -41,10 +49,42 @@ export function getEmailAdapter() {
   return emailAdapter;
 }
 
+export function getFacebookAdapter() {
+  if (facebookAdapter !== undefined) return facebookAdapter;
+  try {
+    facebookAdapter = new FacebookRealAdapter(facebookConfigFromEnv());
+  } catch (err) {
+    if (!warnedFacebook) {
+      console.warn(`[server] Facebook adapter not configured: ${err.message}`);
+      warnedFacebook = true;
+    }
+    facebookAdapter = null;
+  }
+  return facebookAdapter;
+}
+
+export function getInstagramAdapter() {
+  if (instagramAdapter !== undefined) return instagramAdapter;
+  try {
+    instagramAdapter = new InstagramRealAdapter(instagramConfigFromEnv());
+  } catch (err) {
+    if (!warnedInstagram) {
+      console.warn(`[server] Instagram adapter not configured: ${err.message}`);
+      warnedInstagram = true;
+    }
+    instagramAdapter = null;
+  }
+  return instagramAdapter;
+}
+
 /** Test-only: force adapters to be re-resolved from current env/config. */
 export function _resetAdapters() {
   whatsappAdapter = undefined;
   emailAdapter = undefined;
+  facebookAdapter = undefined;
+  instagramAdapter = undefined;
   warnedWhatsapp = false;
   warnedEmail = false;
+  warnedFacebook = false;
+  warnedInstagram = false;
 }

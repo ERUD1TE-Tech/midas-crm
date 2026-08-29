@@ -25,4 +25,20 @@ SENDGRID_FROM_NAME=MIDAS Connect
 # Inbound Parse webhook URL you configure in SendGrid (SendGrid itself has no
 # built-in request-signing scheme for Inbound Parse).
 SENDGRID_INBOUND_SHARED_SECRET=
+
+# Facebook Messenger — same Meta App as WhatsApp/Instagram typically, but a
+# distinct Page access token (needs the pages_messaging permission).
+FACEBOOK_PAGE_ACCESS_TOKEN=
+
+# Instagram Messaging — an Instagram User access token (via Instagram Login)
+# or a Page token with instagram_manage_messages; NOT the same token type as
+# Facebook's Page token even though both go through Graph API.
+INSTAGRAM_ACCESS_TOKEN=
+INSTAGRAM_USER_ID=
+
+# Shared between Facebook + Instagram webhook subscriptions on the same Meta
+# App (set these to the same values you configure in the Meta App dashboard
+# for both products' webhook subscriptions).
+META_VERIFY_TOKEN=
+META_APP_SECRET=
 ```
