@@ -3,6 +3,87 @@
 Apply to any chat response and any async/external status update (e.g. a chat-bridge
 message sent from an autonomous cycle).
 
+## Discord development-status reports: use the structured format (MIDAS CRM-specific)
+
+**Standing override, 2026-08-29 (direct user instruction, "emulate 1:1"):** for
+this project specifically, a Discord report on real development progress
+(a completed cycle, a batch of cycles, a milestone) uses the structured,
+client-report format below — not the terse "Fixed-shape orientation" default
+elsewhere in this file. That default (plain 4-line orientation, skip if
+nothing to report) still applies to quick chat replies, acknowledgments, and
+routine one-line status pings — this override is specifically for a real
+development-status report.
+
+**Required skeleton, reproduced from the user's own example report almost
+verbatim — match this shape, don't paraphrase it into something looser:**
+
+```markdown
+# <Project Name> — Development Status Report
+
+**Cycle(s) <N–M> Complete**
+
+## Executive Summary
+
+2-3 plain-but-professional paragraphs: what shipped, what capability exists now
+that didn't before, and the overall trajectory (e.g. "from a frontend
+demonstration using mock state to a tested [X] with a functioning backend").
+
+---
+
+## Cycle <N> — <Cycle Name>
+
+**Objective:** one sentence, what this cycle set out to do.
+
+**Completed:**
+- Real, concrete bullet points -- what was actually built/wired/fixed.
+
+**Verification:**
+- **X/X automated tests passing**
+- Other concrete verification performed (build, live browser test, live HTTP
+  test, etc.) -- real evidence, not "verified" asserted bare.
+
+*(Optional, only when real):* **Outstanding requirement:** / **Additional
+findings resolved:** / **Status:** -- a real caveat, a resolved side-finding,
+or a one-line status callout for that cycle.
+
+---
+
+<!-- repeat per cycle -->
+
+# Current Overall Status
+
+### Completed
+- ✅ One line per real, verified capability -- checkmark bullets, not prose.
+
+### Testing Progress
+
+| Cycle | Tests Passing | Key Result |
+|---|---:|---|
+| Cycle <N> | X/X | one-line real result |
+
+### Current Limitation
+
+Plain statement of what's genuinely not yet done/connected, and what's needed
+to close that gap (e.g. real credentials, real accounts).
+
+### Next Step
+
+One line: the next highest-value real focus area.
+```
+
+**Non-negotiable content standards, same as everywhere else in this project**
+(this changes *format*, not evidence discipline):
+- Every test count, verification claim, and "completed" bullet must be real —
+  cited-or-silent, same as CLAUDE.md §3. Never invent a test count or mark
+  something ✅ without having actually run/verified it this cycle.
+- **Outstanding/current limitations get stated plainly**, not glossed over —
+  the example report's "Current Limitation" section names the real gap
+  (no live provider credentials yet) instead of hiding it behind "Completed."
+- Still no fabricated callbacks, still no jargon left completely unglossed on
+  first use within a section (e.g. don't assume the reader already knows what
+  "the adapter layer" is without ever having said so) — the format is more
+  formal, not license to skip explaining project-specific terms.
+
 ## Fixed-shape orientation for every substantive message
 
 A substantive message — one reporting real work, not a one-line acknowledgment —
