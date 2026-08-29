@@ -11,9 +11,12 @@ CLAUDE.md §6 ordering used by the steward skill), `depends_on`, `notes`.
 
 | id | title | status | priority_tier | depends_on | notes |
 |---|---|---|---|---|---|
-| T1 | Investigate stray `#E4002B` red hex in `MidasContext.jsx` (`avatarColor`) | ready | 3 | — | Inconsistent with corrected MIDAS Orange brand identity; unclear yet if visually significant. See PROJECT_STATE.md known defects. |
-| T2 | Decide whether `dist/` demo build (`app/MIDAS-Connect-App.html`, `midas-connect-artifact.html`, `pitch/`) needs regenerating against the store-name fix before next MIDAS-facing pitch | ready | 2 | — | These static exports may have been built before the Paarl→Bredasdorp fix landed and could still show the old name. |
-| T3 | No automated tests exist — decide whether a test suite is worth adding for a pitch-demo artifact, or deliberately deferred until post-pitch/real-integration stage | blocked | 4 | — | User-decision item: testing investment may not be worth it for a pre-sale demo. Log resolution here once decided. |
+| T4 | Wire `src/connectors/registry.js` mock adapters into the Inbox UI as a real "simulate incoming message" demo action | ready | 4 | — | Makes the connector layer demoable end-to-end in the pitch, not just covered by tests. See `docs/CONNECTORS.md` Next Steps #1. |
+| T5 | Stand up `server/` Node/Express backend hosting the real WhatsApp/email adapters + webhook endpoints | blocked | 4 | D1 (DEFERRED_DECISIONS.md) | Real accounts/API keys still needed from the user regardless (see D1) — but the server scaffold itself can be built now against the mocked-fetch-tested adapter contracts. |
+| T6 | Add Instagram/Facebook connector adapters following the WhatsApp/email pattern | ready | 5 | T4 | Meta's Messenger/Instagram Messaging APIs share most of WhatsApp Cloud API's webhook shape per `docs/CONNECTORS.md`. |
+| T1 | Investigate stray `#E4002B` red hex in `MidasContext.jsx` (`avatarColor`) | ready | 6 | — | Inconsistent with corrected MIDAS Orange brand identity; unclear yet if visually significant. See PROJECT_STATE.md known defects. |
+| T2 | Decide whether `dist/` demo build (`app/MIDAS-Connect-App.html`, `midas-connect-artifact.html`, `pitch/`) needs regenerating against the store-name fix before next MIDAS-facing pitch | ready | 5 | — | These static exports may have been built before the Paarl→Bredasdorp fix landed and could still show the old name. |
+| T3 | No automated tests existed — **resolved 2026-08-29**: added vitest + a real test suite for the new connector layer (23 tests). Extend coverage as new modules are added; not otherwise revisited. | done | — | — | See Completed table. |
 
 ## Completed
 
@@ -25,3 +28,6 @@ CLAUDE.md §6 ordering used by the steward skill), `depends_on`, `notes`.
 | — | Fix `store.name` "Midas Paarl"→"Midas Bredasdorp" mismatch in `src/data/enquiries.js` | 2026-08-29 | Dev-server screenshot confirms sidebar/dashboard now match `index.html` title |
 | — | Correct stale brand-color reading in `BRAND_RESEARCH.md` (red → orange, per `MIDAS_DOSSIER.md`) | 2026-08-29 | File updated with correction note; original readings preserved, marked superseded |
 | — | Fill in `VISION.md` / `PROJECT_STATE.md` from real repo evidence (previously blank template placeholders) | 2026-08-29 | This session |
+| — | Research real WhatsApp Cloud API + SendGrid Inbound Parse/Mail Send payload shapes (2 parallel background agents) | 2026-08-29 | Findings cited inline in `src/connectors/*` source and `docs/CONNECTORS.md` |
+| — | Add vitest as the project's test runner (none existed) | 2026-08-29 | `npm test` runs; `npm audit fix` also applied for a non-breaking react-router advisory |
+| — | Build the connector architecture: unified message schema, adapter interface, WhatsApp + email normalize/mock/real adapters, registry | 2026-08-29 | 23 tests passing (`npm test`); `npm run build` still clean, bundle size unaffected (not yet imported by UI) |

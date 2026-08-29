@@ -5,9 +5,12 @@
 > queue and `docs/autonomous-session-report.md` (generated per autonomous run) for
 > session-level history.
 
-**Last meaningful state transition:** 2026-08-29 — repo initialized as a git
-repository and harness ledger files (this file, VISION.md, PROJECT_TASKS.md)
-populated from the pre-existing pitch/build content for the first time.
+**Last meaningful state transition:** 2026-08-29 — steward mode activated
+(`.claude/state/steward-status.json`) to drive MIDAS Connect toward
+commercial-ready completion, starting with the social connectors. First cycle
+delivered a tested, working connector architecture (see below). No Discord
+bridge exists for this project (D2 in DEFERRED_DECISIONS.md) — progress is
+tracked here and in PROJECT_TASKS.md instead until one is set up.
 
 ## Current project status
 
@@ -35,6 +38,13 @@ Verified by reading `src/` and running the dev server:
 - All state is in-memory React state seeded from `src/data/*.js` — no persistence,
   no backend, resets on reload. This is expected for the current pitch-demo stage
   (see VISION.md non-goals), not a defect.
+- **New (2026-08-29): `src/connectors/` — a tested channel-connector architecture**
+  for WhatsApp and email. Unified `NormalizedMessage` schema, a `ChannelAdapter`
+  interface, real-payload-accurate normalize functions, client-safe mock adapters
+  (usable in the SPA today), and server-only real adapters (Meta Cloud API /
+  SendGrid, not yet wired to any backend — see `docs/CONNECTORS.md`). 23 tests
+  passing via the newly-added vitest (`npm test`). Not yet imported by any UI
+  page — see PROJECT_TASKS.md T4.
 
 ## Known defects
 
@@ -93,15 +103,18 @@ Verified by reading `src/` and running the dev server:
 
 ## Current priorities
 
-No active work queued — see `PROJECT_TASKS.md` (empty backlog; add real tasks as
-direction is given). The two doc/data inconsistencies found during initial harness
-setup (store name, brand-color doc) are already fixed above.
+Steward mode active, driving toward VISION.md's connector-completion priority.
+See `PROJECT_TASKS.md` for the live backlog — next up: T4 (wire mock connectors
+into the Inbox UI as a real demo action), T5 (server scaffold, blocked on D1),
+T6 (Instagram/Facebook adapters).
 
 ## Verification status
 
-- `npm run build`: passes (verified 2026-08-29).
+- `npm run build`: passes (verified 2026-08-29, before and after connector work —
+  bundle size unchanged since connectors aren't imported by the UI yet).
 - `npm run dev`: verified serving correctly on port 5174 via browser preview,
   screenshot confirms working orange-branded dashboard UI, no console errors.
-- No automated test suite exists in this repository (no test runner in
-  `package.json`, no `*.test.*`/`*.spec.*` files found) — all verification above is
-  build/runtime-level, not test-level.
+- `npm test` (vitest, added 2026-08-29): 23/23 passing — covers connector message
+  normalization against real documented Meta/SendGrid payload fixtures, mock
+  adapter send/receive round-trips, and real-adapter request/response contracts
+  against a mocked `fetch` (no real network calls).
