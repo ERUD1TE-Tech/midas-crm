@@ -46,7 +46,7 @@ export default function PartsFinder() {
     showToast(`${p.name} added to basket`, 'success');
   };
   const removeFromCart = (id) => setCart(prev => prev.filter(c => c.id !== id));
-  const setQty = (id, qty) => setCart(prev => prev.map(c => c.id === id ? { ...c, qty: Math.max(1, qty) } : c));
+  const setQty = (id, qty) => setCart(prev => prev.map(c => c.id === id ? { ...c, qty: Number.isFinite(qty) ? Math.max(1, qty) : 1 } : c));
   const basketTotal = cart.reduce((s, c) => s + c.price * c.qty, 0);
 
   const buildQuote = () => {

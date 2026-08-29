@@ -73,7 +73,7 @@ export default function QuotePrint({ quote }) {
 
         <div className="qdoc-terms">
           <div className="qdoc-label">Terms</div>
-          <p>Prices incl. VAT and valid until the date shown. E&amp;OE. Goods remain the property of MIDAS until paid in full. Trade accounts per agreed terms. Fitment subject to confirmation of vehicle details.</p>
+          <p>Prices excl. VAT (VAT added at 15%, see total above) and valid until the date shown. E&amp;OE. Goods remain the property of MIDAS until paid in full. Trade accounts per agreed terms. Fitment subject to confirmation of vehicle details.</p>
         </div>
 
         <div className="qdoc-foot">

@@ -1,0 +1,1026 @@
+{
+  "framework": "PIVOT-X",
+  "framework_version": "614.9",
+  "framework_edition": "DIMINISHED RETURNS EDITION",
+  "project": "MIDAS Connect",
+  "created": "2026-08-29T11:55:19Z",
+  "updated": "2026-08-29T11:55:51Z",
+  "thesis": "MIDAS Connect is a proposed CRM/social-inbox layer for MIDAS (SA auto-parts franchise retailer, 300+ stores under Motus Aftermarket Parts): unify WhatsApp/email/Facebook/Instagram enquiries into one inbox, speed up quote-to-order for DIFM trade customers, and give HQ franchise-wide visibility. Currently a self-initiated, unsolicited pitch/demo artifact built by the product's own creator with no confirmed MIDAS contact, no pricing model, and no primary customer research -- built on real, tested engineering (React/Vite frontend, Express backend scaffold, 4 working channel connectors) but zero commercial validation.",
+  "maturity": {
+    "product": "P4",
+    "distribution": "D0",
+    "revenue": "R0",
+    "claimed_product": "P7"
+  },
+  "passes": {
+    "01": {
+      "question": "Does the problem actually exist?",
+      "finding": "Franchise fragmentation and DIFM enquiry-tracking pain is asserted in the project's own dossier (MIDAS_DOSSIER.md), sourced from public MIDAS/Motus marketing material and industry reports -- not from a direct conversation with any MIDAS stakeholder.",
+      "grade": "E1",
+      "epistemic_state": "PLAUSIBLE",
+      "confidence": 40,
+      "falsifier": "MIDAS HQ states enquiry tracking is already solved internally",
+      "decision_impact": "Gate A",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:20Z"
+    },
+    "02": {
+      "question": "How severe is the pain or cost?",
+      "finding": "No quantified severity data exists (lost-sale rate, response-time cost, revenue-at-risk) -- only narrative framing (\"quote speed = win rate\") in the dossier.",
+      "grade": "E0",
+      "epistemic_state": "SPECULATIVE",
+      "confidence": 20,
+      "falsifier": "MIDAS reports response time is not a competitive factor in DIFM sales",
+      "decision_impact": "Gate A",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:20Z"
+    },
+    "03": {
+      "question": "How frequently does it occur?",
+      "finding": "Frequency of the specific pain (enquiries lost/delayed across channels) is not measured. The dossier's \"11,000+ invoices/day\" figure is network-wide supply-side volume, not enquiry-loss frequency.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 15,
+      "falsifier": "MIDAS provides real enquiry-volume/loss data showing the problem is negligible",
+      "decision_impact": "Gate A",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:20Z"
+    },
+    "04": {
+      "question": "What workaround or substitute is used today?",
+      "finding": "A real existing workaround is confirmed by the dossier itself: enquiries are \"managed today largely ad-hoc (phone/WhatsApp/walk-in/rep)\". This is genuine evidence the problem exists in some form, but also sets a low switching bar since the workaround (WhatsApp) is free and already the exact channel this product tries to formalize.",
+      "grade": "E1",
+      "epistemic_state": "PROBABLE",
+      "confidence": 45,
+      "falsifier": "Franchises report the ad-hoc process already works fine at their real volume",
+      "decision_impact": "Gate A, Gate D",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:21Z"
+    },
+    "05": {
+      "question": "Would the problem persist if the proposed product vanished?",
+      "finding": "The coordination gap (untracked cross-channel enquiries) would plausibly persist without this specific product -- it is a real organizational gap, not one manufactured by the product's existence.",
+      "grade": "E1",
+      "epistemic_state": "PLAUSIBLE",
+      "confidence": 50,
+      "falsifier": "N/A -- qualitative reasoning check, not independently testable",
+      "decision_impact": "Gate A",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:21Z"
+    },
+    "06": {
+      "question": "Who precisely experiences the problem?",
+      "finding": "Two candidate personas identified (HQ marketing/ops wanting franchise-wide visibility; franchise counter staff/managers handling day-to-day enquiries) but which is primary, and whether they were ever asked, is not established.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 25,
+      "falsifier": "Direct interview confirms one persona as the clear primary buyer",
+      "decision_impact": "Gate B",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:22Z"
+    },
+    "07": {
+      "question": "Is the user the buyer?",
+      "finding": "User (counter staff) and buyer (likely HQ/franchise owner/Motus procurement) are almost certainly different people, per the franchise structure described in the dossier -- but this split has never been confirmed with a real MIDAS contact.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 20,
+      "falsifier": "A named MIDAS budget-holder is identified and confirms interest",
+      "decision_impact": "Gate B",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:22Z"
+    },
+    "08": {
+      "question": "Who controls the budget or decision?",
+      "finding": "No contact has been made with MIDAS, PIA, Motus Aftermarket Parts, or Motus Holdings procurement/IT decision-makers at any level.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 10,
+      "falsifier": "A real budget-holder responds to outreach",
+      "decision_impact": "Gate B",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:22Z"
+    },
+    "09": {
+      "question": "What behavioral evidence exists?",
+      "finding": "Zero behavioral evidence (signups, trial usage, deliberate problem-solving attempts) exists -- this is a self-initiated demo with no external users. Framework requires E3+ for this pass; actual grade is E0.",
+      "grade": "E0",
+      "epistemic_state": "SPECULATIVE",
+      "confidence": 10,
+      "falsifier": "Any real prospective user requests access or engages with a working demo unprompted",
+      "decision_impact": "Gate B",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:22Z"
+    },
+    "10": {
+      "question": "What would cause actual switching?",
+      "finding": "Switching triggers untested. The dossier notes MIDAS already runs \"a centralised real-time platform serving 700+ users\" for its supply/ordering side -- whether staff would adopt a second/different tool for demand-side communication, and what would make them switch, is unexamined.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 15,
+      "falsifier": "MIDAS confirms the existing platform does not cover demand-side communication and staff would welcome a separate tool",
+      "decision_impact": "Gate B",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:23Z"
+    },
+    "11": {
+      "question": "Does a real market exist?",
+      "finding": "The underlying SA automotive aftermarket parts market is real (~US$7.3bn 2024, cited in the dossier from industry reports) -- but that is the parts market, not a software/CRM-tooling market for this specific product.",
+      "grade": "E1",
+      "epistemic_state": "PLAUSIBLE",
+      "confidence": 35,
+      "falsifier": "N/A -- macro market data, low decision relevance on its own",
+      "decision_impact": "Gate B, Gate J",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:23Z"
+    },
+    "12": {
+      "question": "What is defensible TAM/SAM/SOM?",
+      "finding": "No bottom-up, defensible TAM/SAM/SOM exists for this specific tool (e.g. price-per-store x realistic store count x realistic win rate). The dossier's market-size figure is top-down parts-industry data, exactly the \"1% of a huge market\" pattern the framework flags as E0.",
+      "grade": "E0",
+      "epistemic_state": "SPECULATIVE",
+      "confidence": 10,
+      "falsifier": "A real bottom-up SOM is calculated and cross-checked against at least one comparable SaaS deal size",
+      "decision_impact": "Gate B",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:23Z"
+    },
+    "13": {
+      "question": "Is the market growing, flat or contracting?",
+      "finding": "The underlying parts industry is cited as growing (~4.2% CAGR to 2032) -- real for the industry, but not specific evidence for a tooling market's growth.",
+      "grade": "E1",
+      "epistemic_state": "PLAUSIBLE",
+      "confidence": 30,
+      "falsifier": "N/A",
+      "decision_impact": "Gate J",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:24Z"
+    },
+    "14": {
+      "question": "Who are direct and indirect competitors?",
+      "finding": "Indirect competitors/substitutes identified: MIDAS's own existing internal platform, free WhatsApp Business, spreadsheets, phone/rep-based process. Direct CRM/omnichannel-inbox competitors (the product's own code comments repeatedly reference \"Respond.io-style\" as its UX benchmark) exist in the broader market (Respond.io, Front, Freshdesk, Intercom) but have not been evaluated for fit/pricing against this specific vertical.",
+      "grade": "E1",
+      "epistemic_state": "PROBABLE",
+      "confidence": 35,
+      "falsifier": "A direct feature/price comparison against 2+ named competitors is completed",
+      "decision_impact": "Gate B, Gate J",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:24Z"
+    },
+    "15": {
+      "question": "What structural asymmetry exists?",
+      "finding": "No structural asymmetry/moat identified -- no exclusive data access (the Parts Finder catalogue is illustrative mock data, not a live MIDAS feed), no proprietary technology, no exclusive relationship confirmed.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 10,
+      "falsifier": "A real, confirmed structural advantage (exclusive data feed, exclusive relationship, proprietary tech) is identified",
+      "decision_impact": "Gate J",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:24Z"
+    },
+    "16": {
+      "question": "Does the solution fit the real problem?",
+      "finding": "The unified-inbox / fast-quote UI directly maps to the dossier's stated pain points -- a coherent design given the (unvalidated) problem framing, but this is an internal consistency check, not independent validation.",
+      "grade": "E1",
+      "epistemic_state": "PROBABLE",
+      "confidence": 40,
+      "falsifier": "N/A -- design-coherence check",
+      "decision_impact": "Gate C",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:25Z"
+    },
+    "17": {
+      "question": "Could a simpler alternative solve it?",
+      "finding": "A simpler/cheaper alternative plausibly exists: WhatsApp Business's own native multi-agent shared inbox, or an existing helpdesk tool (Freshdesk/Zendesk) with WhatsApp integration, could address \"unify channels\" without a bespoke build. This additional complexity is not yet justified against buying an existing tool (P4 violation risk).",
+      "grade": "E1",
+      "epistemic_state": "PLAUSIBLE",
+      "confidence": 40,
+      "falsifier": "A concrete gap is identified that no existing off-the-shelf tool covers for this use case",
+      "decision_impact": "Gate C",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:25Z"
+    },
+    "18": {
+      "question": "What measurable value is created?",
+      "finding": "No measurable value has been established -- no baseline (current response time, current lost-enquiry rate) exists against which a projected improvement could be measured.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 15,
+      "falsifier": "A baseline metric is captured from a real MIDAS franchise and compared post-adoption",
+      "decision_impact": "Gate C, Gate D",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:25Z"
+    },
+    "19": {
+      "question": "What UX friction could block adoption?",
+      "finding": "Real UX-friction risk: franchise staff already use WhatsApp natively on personal/business phones; moving to a structured inbox tool is a behavior change layered on top of an already-working (if messy) habit.",
+      "grade": "E1",
+      "epistemic_state": "PLAUSIBLE",
+      "confidence": 35,
+      "falsifier": "Staff report the new tool is easier/faster than their current WhatsApp habit within the first week",
+      "decision_impact": "Gate C",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:25Z"
+    },
+    "20": {
+      "question": "What behavior change is required?",
+      "finding": "Required behavior change is significant (new daily tool, new workflow discipline) and no change-management or rollout plan exists anywhere in the project's documentation -- this is the class of hidden cost the framework flags as frequently fatal and frequently unexamined.",
+      "grade": "E0",
+      "epistemic_state": "SPECULATIVE",
+      "confidence": 20,
+      "falsifier": "A rollout/training plan is defined and piloted successfully with one franchise's staff",
+      "decision_impact": "Gate C",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:26Z"
+    },
+    "21": {
+      "question": "Exactly how does money enter the system?",
+      "finding": "No pricing model exists anywhere in the repository (VISION.md, dossier, pitch deck) -- unclear whether this would be per-branch SaaS, an enterprise license, or a rev-share tied to DIFM growth.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 10,
+      "falsifier": "A concrete pricing model is proposed and put in front of MIDAS",
+      "decision_impact": "Gate D",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:26Z"
+    },
+    "22": {
+      "question": "Why would the buyer accept the price?",
+      "finding": "Cannot be assessed -- no price has been proposed to test buyer acceptance against.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 5,
+      "falsifier": "N/A until pass 21 resolves",
+      "decision_impact": "Gate D",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:27Z"
+    },
+    "23": {
+      "question": "What are true unit economics?",
+      "finding": "True unit economics are not modeled at all: no estimate exists for hosting cost, WhatsApp Cloud API / SendGrid per-message costs at MIDAS's claimed scale (300+ stores), support load, or payment fees. Real per-message provider costs at that volume are a materially unexamined cost driver.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 10,
+      "falsifier": "A real cost model is built against Meta/SendGrid published pricing at an estimated real message volume",
+      "decision_impact": "Gate D",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:27Z"
+    },
+    "24": {
+      "question": "Do economics improve or survive at scale?",
+      "finding": "Cannot be assessed -- same gap as pass 23, compounded by zero scale-scenario modeling.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 5,
+      "falsifier": "N/A until a base-case cost model exists",
+      "decision_impact": "Gate D, Gate I",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:27Z"
+    },
+    "25": {
+      "question": "What happens under adverse assumptions?",
+      "finding": "No pricing/cost stress test existed prior to this audit -- this PIVOT-X run is the first time adverse-scenario economics have been examined for this project at all.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 5,
+      "falsifier": "N/A -- recorded honestly as a first-time gap, not previously tested and failed",
+      "decision_impact": "Gate D",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:28Z"
+    },
+    "26": {
+      "question": "How will customers discover the product?",
+      "finding": "Single discovery channel: a direct, self-initiated pitch by the product's own creator to one specific franchise group. No other auto-parts retailer, competitor franchise, or SMB segment has been approached.",
+      "grade": "E1",
+      "epistemic_state": "PROBABLE",
+      "confidence": 40,
+      "falsifier": "A second, independent prospective customer engages with the product",
+      "decision_impact": "Gate F",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:28Z"
+    },
+    "27": {
+      "question": "What is a realistic CAC?",
+      "finding": "No CAC basis exists at all -- the founder has not yet secured even the first (target) customer, so there is no acquisition-cost data of any kind.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 10,
+      "falsifier": "A real acquisition cost is incurred and measured for landing MIDAS or any comparable account",
+      "decision_impact": "Gate F",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:28Z"
+    },
+    "28": {
+      "question": "How dependent is acquisition on one platform/channel?",
+      "finding": "Extreme channel/account concentration: 100% of the current pipeline is one self-made relationship with one specific franchise group. Real Distribution/Strategic risk-graph item.",
+      "grade": "E1",
+      "epistemic_state": "PROBABLE",
+      "confidence": 60,
+      "falsifier": "A second independent lead or channel emerges without the founder's direct, singular effort",
+      "decision_impact": "Gate F, Gate J",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:29Z"
+    },
+    "29": {
+      "question": "How much sales or onboarding friction exists?",
+      "finding": "A 300+-store franchise network under a JSE-listed parent (Motus Holdings) implies real enterprise procurement friction (IT security review, franchise-wide rollout coordination, corporate contract negotiation) -- none of which current pitch materials address.",
+      "grade": "E0",
+      "epistemic_state": "PLAUSIBLE",
+      "confidence": 25,
+      "falsifier": "MIDAS confirms a lightweight, franchise-level (not corporate-wide) purchase path exists",
+      "decision_impact": "Gate F",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:29Z"
+    },
+    "30": {
+      "question": "Can acquisition scale without destroying economics?",
+      "finding": "No secondary acquisition motion exists beyond the single target account; expansion to other auto-parts retailers is a stated future possibility in the branding (\"MIDAS Connect\" is MIDAS-specific) but entirely unvalidated.",
+      "grade": "E0",
+      "epistemic_state": "SPECULATIVE",
+      "confidence": 15,
+      "falsifier": "A second brand/vertical shows real interest in a white-labeled version",
+      "decision_impact": "Gate F, Gate I",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:29Z"
+    },
+    "31": {
+      "question": "Can the product actually be built?",
+      "finding": "Largely already built and demonstrated: working React/Vite frontend + Express backend scaffold, 4 channel connectors (WhatsApp/email/Facebook/Instagram), 73 passing automated tests, verified live in a real browser this session. Strongest evidence in the entire audit.",
+      "grade": "E4",
+      "epistemic_state": "KNOWN",
+      "confidence": 85,
+      "falsifier": "N/A -- directly observed working software",
+      "decision_impact": "Gate E",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:30Z"
+    },
+    "32": {
+      "question": "Is the architecture proportionate and coherent?",
+      "finding": "Architecture is reasonably proportionate: a clean adapter pattern separates mock/real connector implementations, single-bundle Vite build, no obvious over-engineering found across multiple code-review passes this session.",
+      "grade": "E3",
+      "epistemic_state": "PROBABLE",
+      "confidence": 65,
+      "falsifier": "An independent architecture review finds material over/under-engineering",
+      "decision_impact": "Gate E",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:30Z"
+    },
+    "33": {
+      "question": "Can realistic threats be resisted?",
+      "finding": "Partially assessed: a real unauthenticated-endpoint vulnerability was found and fixed in the backend this session (evidence the threat-modeling process works); webhook signature verification exists and is tested. No independent penetration test or third-party security review has occurred.",
+      "grade": "E2",
+      "epistemic_state": "PROBABLE",
+      "confidence": 45,
+      "falsifier": "An independent security review finds a material unaddressed vulnerability",
+      "decision_impact": "Gate E, Gate G",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:30Z"
+    },
+    "34": {
+      "question": "Can the service remain reliable?",
+      "finding": "Reliability at real scale is unknown -- no load testing performed, no uptime data exists, no production deployment exists anywhere.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 15,
+      "falsifier": "A real deployment survives realistic load without incident",
+      "decision_impact": "Gate E, Gate G",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:31Z"
+    },
+    "35": {
+      "question": "What happens to cost and latency at scale?",
+      "finding": "Cost/latency at scale is unmodeled -- directly tied to the pass 23/24 economic gap. WhatsApp/SendGrid/Meta API rate limits and per-message costs at claimed 300+-store volume are entirely unexamined.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 10,
+      "falsifier": "A real cost/latency model is built against provider rate limits and pricing at estimated volume",
+      "decision_impact": "Gate E, Gate I",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:31Z"
+    },
+    "36": {
+      "question": "Can releases be deployed safely?",
+      "finding": "No CI/CD pipeline exists; no deployment target has been chosen (the project's own DEFERRED_DECISIONS.md logs this as an open item, D1).",
+      "grade": "E1",
+      "epistemic_state": "PLAUSIBLE",
+      "confidence": 30,
+      "falsifier": "A real deployment pipeline is stood up and used at least once",
+      "decision_impact": "Gate G",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:31Z"
+    },
+    "37": {
+      "question": "Will failures be detected quickly?",
+      "finding": "No observability/monitoring/error-tracking infrastructure exists anywhere in the codebase.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 10,
+      "falsifier": "N/A -- confirmed absent by direct code inspection",
+      "decision_impact": "Gate G",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:31Z"
+    },
+    "38": {
+      "question": "Is incident response defined?",
+      "finding": "No incident response plan exists in any project document.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 5,
+      "falsifier": "N/A -- confirmed absent",
+      "decision_impact": "Gate G",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:32Z"
+    },
+    "39": {
+      "question": "Can service/data be restored?",
+      "finding": "No backup/restore capability exists at all -- server state is in-memory only, frontend demo state uses localStorage. An untested (here: nonexistent) restore path is explicitly E0 evidence of recoverability per the framework's own standard.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 5,
+      "falsifier": "N/A -- confirmed absent by direct code inspection",
+      "decision_impact": "Gate G, Gate I",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:32Z"
+    },
+    "40": {
+      "question": "Can the system be maintained economically for years?",
+      "finding": "Long-horizon maintainability is unknown -- single-founder/agent-built project, no team, no documented maintenance commitment beyond this session's own internal state-tracking discipline (PROJECT_STATE.md/LESSONS.md), which is real but not an operational maintenance guarantee.",
+      "grade": "E1",
+      "epistemic_state": "PLAUSIBLE",
+      "confidence": 25,
+      "falsifier": "A defined maintenance plan/owner is established beyond the original builder",
+      "decision_impact": "Gate I",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:32Z"
+    },
+    "41": {
+      "question": "What regulatory regimes apply?",
+      "finding": "South Africa's POPIA (Protection of Personal Information Act) applies directly -- the product processes customer names, phone numbers, emails and vehicle registration data. No POPIA compliance review has been performed. Flagged for mandatory professional/legal review per the framework's own honest-positioning constraint -- not resolved by this audit.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 10,
+      "falsifier": "A qualified POPIA review is completed with no blocking finding",
+      "decision_impact": "Gate G",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:33Z"
+    },
+    "42": {
+      "question": "What personal or sensitive data is processed?",
+      "finding": "Confirmed directly from the data model: customer names, phone numbers, emails and vehicle registrations are processed and stored (src/data/customers.js, src/data/enquiries.js). Strong, direct evidence of what personal data the system handles.",
+      "grade": "E4",
+      "epistemic_state": "KNOWN",
+      "confidence": 90,
+      "falsifier": "N/A -- directly observed in source code",
+      "decision_impact": "Gate G",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:33Z"
+    },
+    "43": {
+      "question": "Who owns code, data, content and IP?",
+      "finding": "IP/data/content ownership terms are undefined -- no terms of service, no data processing agreement, no clarity on IP assignment for a partly AI-assisted build if this becomes a real commercial product.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 15,
+      "falsifier": "Ownership terms are drafted and reviewed",
+      "decision_impact": "Gate G",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:33Z"
+    },
+    "44": {
+      "question": "What liabilities/contracts matter?",
+      "finding": "No liabilities or contracts exist -- there is no relationship with MIDAS at all yet; this is entirely pre-relationship.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 5,
+      "falsifier": "N/A -- no contract exists to assess",
+      "decision_impact": "Gate G",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:34Z"
+    },
+    "45": {
+      "question": "Are there governance or ethical failure modes?",
+      "finding": "One real governance/ethical failure mode already manifested and was caught and fixed this session (unauthenticated backend endpoints that could have exposed customer messages or allowed sending on real business accounts) -- demonstrates the risk class is real, not hypothetical.",
+      "grade": "E2",
+      "epistemic_state": "PROBABLE",
+      "confidence": 45,
+      "falsifier": "An independent review finds no comparable unaddressed issue",
+      "decision_impact": "Gate G",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:34Z"
+    },
+    "46": {
+      "question": "Will people actually pay?",
+      "finding": "Zero evidence of willingness to pay -- no contact, no payment, no deposit, no pilot agreement exists with MIDAS or any other party. Framework requires E4+ (transactional) for this pass to clear; actual evidence is E0. Single most decision-relevant finding in the audit.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 5,
+      "falsifier": "Any real deposit, payment, or signed pilot agreement is obtained",
+      "decision_impact": "Gate H",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:34Z"
+    },
+    "47": {
+      "question": "Do customers retain?",
+      "finding": "Not applicable -- no customers exist yet to measure retention against.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 0,
+      "falsifier": "N/A until pass 46 resolves",
+      "decision_impact": "Gate H",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:34Z"
+    },
+    "48": {
+      "question": "Do customers expand or repeat?",
+      "finding": "Not applicable -- same reason as pass 47.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 0,
+      "falsifier": "N/A until pass 46 resolves",
+      "decision_impact": "Gate H",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:35Z"
+    },
+    "49": {
+      "question": "Does the advantage strengthen with scale/time?",
+      "finding": "No defensibility mechanism identified (ties to pass 15) -- if built, a well-resourced competitor, a generic CRM vendor, or MIDAS's own internal IT function could plausibly replicate the concept without much friction.",
+      "grade": "E0",
+      "epistemic_state": "SPECULATIVE",
+      "confidence": 15,
+      "falsifier": "A real, confirmed structural advantage is established",
+      "decision_impact": "Gate J",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:35Z"
+    },
+    "50": {
+      "question": "Could the business remain healthy through technology, market and regulatory change?",
+      "finding": "Too early-stage for a durability judgment against technology/market/regulatory change -- the honest answer is UNKNOWN, not a fabricated optimistic projection.",
+      "grade": "E0",
+      "epistemic_state": "UNKNOWN",
+      "confidence": 10,
+      "falsifier": "N/A -- explicitly deferred pending basic commercial validation first",
+      "decision_impact": "Gate J",
+      "source": null,
+      "founder_bias_penalty": false,
+      "recorded": "2026-08-29T11:55:36Z"
+    }
+  },
+  "assumptions": {
+    "A-001": {
+      "claim": "MIDAS (or a comparable auto-parts franchise) will engage in a paid pilot conversation for a demand-side CRM layer",
+      "criticality": "critical",
+      "prior_confidence": 0.25,
+      "test": "real outreach + pricing conversation with a named MIDAS decision-maker",
+      "threshold": "verbal interest + agreement to discuss a paid pilot",
+      "status": "untested",
+      "falsifier": "MIDAS declines or does not respond to real outreach",
+      "kill_threshold": "explicit decline, or no response after a genuine, documented outreach attempt",
+      "updated": "2026-08-29T11:55:36Z"
+    },
+    "A-002": {
+      "claim": "MIDAS franchise staff experience enough enquiry-tracking pain to change daily behavior",
+      "criticality": "critical",
+      "prior_confidence": 0.35,
+      "test": "direct interviews with 5+ franchise counter staff/managers across 2+ branches",
+      "threshold": "4 of 5 confirm the pain unprompted, without leading questions",
+      "status": "untested",
+      "falsifier": "majority of interviewees report the existing process is fine",
+      "kill_threshold": "majority say the current ad-hoc WhatsApp/phone process is adequate",
+      "updated": "2026-08-29T11:55:36Z"
+    },
+    "A-003": {
+      "claim": "Real-time WhatsApp/Email/Facebook/Instagram API costs remain economically viable at MIDAS's claimed 300+-store volume",
+      "criticality": "critical",
+      "prior_confidence": 0.5,
+      "test": "build a real cost model against Meta/SendGrid published pricing at an estimated real message volume",
+      "threshold": "positive gross margin after all provider API costs at a proposed price point",
+      "status": "untested",
+      "falsifier": "modeled provider cost exceeds proposed price per store at realistic volume",
+      "kill_threshold": "provider costs alone exceed the proposed price per store",
+      "updated": "2026-08-29T11:55:36Z"
+    },
+    "A-004": {
+      "claim": "MIDAS's existing internal 'centralised real-time platform' (stated in the dossier) does not already solve the demand-side enquiry-tracking gap this product targets",
+      "criticality": "critical",
+      "prior_confidence": 0.3,
+      "test": "direct question to a real MIDAS IT/ops contact about current enquiry-tracking capability",
+      "threshold": "confirmed gap exists that the existing platform does not cover",
+      "status": "untested",
+      "falsifier": "MIDAS states enquiry tracking is already handled by the existing platform",
+      "kill_threshold": "MIDAS confirms the existing platform already covers this",
+      "updated": "2026-08-29T11:55:37Z"
+    },
+    "A-005": {
+      "claim": "A single direct-pitch relationship is a viable initial distribution motion for a first customer",
+      "criticality": "moderate",
+      "prior_confidence": 0.4,
+      "test": "track the real outcome of the actual MIDAS pitch",
+      "threshold": "pitch results in a follow-up meeting or pilot discussion",
+      "status": "untested",
+      "falsifier": "no response or decline",
+      "kill_threshold": "no response or an explicit decline",
+      "updated": "2026-08-29T11:55:37Z"
+    },
+    "A-006": {
+      "claim": "POPIA compliance is achievable for this product without prohibitive cost or complexity",
+      "criticality": "critical",
+      "prior_confidence": 0.6,
+      "test": "engage a POPIA-aware legal reviewer against the actual data model",
+      "threshold": "no blocking compliance finding",
+      "status": "untested",
+      "falsifier": "legal review finds a blocking compliance gap",
+      "kill_threshold": "a finding that requires a fundamentally different architecture or data-handling model",
+      "updated": "2026-08-29T11:55:37Z"
+    }
+  },
+  "scores": {
+    "Problem Strength": {
+      "potential": 70,
+      "confidence": 35,
+      "note": "Plausible and internally coherent framing from desk research; never validated with a direct MIDAS stakeholder",
+      "recorded": "2026-08-29T11:55:45Z"
+    },
+    "Customer Strength": {
+      "potential": 40,
+      "confidence": 20,
+      "note": "Buyer/user split unresolved; no confirmed access to a real decision-maker",
+      "recorded": "2026-08-29T11:55:45Z"
+    },
+    "Market Attractiveness": {
+      "potential": 55,
+      "confidence": 20,
+      "note": "Real, growing underlying parts industry; no defensible tooling-specific TAM/SAM/SOM",
+      "recorded": "2026-08-29T11:55:45Z"
+    },
+    "Solution Strength": {
+      "potential": 60,
+      "confidence": 45,
+      "note": "Coherent, well-executed working demo; a simpler off-the-shelf alternative has not been ruled out",
+      "recorded": "2026-08-29T11:55:45Z"
+    },
+    "Economic Viability": {
+      "potential": 30,
+      "confidence": 10,
+      "note": "Completely unmodeled pricing and unit economics; real unexamined per-message API cost exposure at scale",
+      "recorded": "2026-08-29T11:55:46Z"
+    },
+    "Technical Feasibility": {
+      "potential": 80,
+      "confidence": 65,
+      "note": "Demonstrated working, tested software; reasonably proportionate architecture; strongest dimension in the audit",
+      "recorded": "2026-08-29T11:55:46Z"
+    },
+    "Distribution Potential": {
+      "potential": 25,
+      "confidence": 15,
+      "note": "Single-channel, single-account, no CAC basis, no scaled acquisition motion",
+      "recorded": "2026-08-29T11:55:46Z"
+    },
+    "Operational Readiness": {
+      "potential": 20,
+      "confidence": 15,
+      "note": "No deployment, no monitoring, no backups, no incident response plan",
+      "recorded": "2026-08-29T11:55:47Z"
+    },
+    "Security / Compliance": {
+      "potential": 45,
+      "confidence": 30,
+      "note": "One real vulnerability found and fixed internally; POPIA review and independent security review both outstanding",
+      "recorded": "2026-08-29T11:55:47Z"
+    },
+    "Defensibility": {
+      "potential": 20,
+      "confidence": 20,
+      "note": "No moat identified; MIDAS's own IT function or a generic CRM vendor could plausibly replicate this",
+      "recorded": "2026-08-29T11:55:47Z"
+    },
+    "Execution Capability": {
+      "potential": 55,
+      "confidence": 40,
+      "note": "Strong demonstrated technical execution and verification discipline this session; no sales/BD/legal capacity exists",
+      "recorded": "2026-08-29T11:55:48Z"
+    },
+    "Evidence Confidence": {
+      "potential": 25,
+      "confidence": 60,
+      "note": "Overall evidence base is weak (mostly E0-E1, desk research); confident in that specific assessment",
+      "recorded": "2026-08-29T11:55:48Z"
+    }
+  },
+  "risks": [
+    {
+      "node": "Single-customer / single-channel distribution concentration",
+      "class": "Distribution",
+      "impact": "high",
+      "downstream_exposure": "high",
+      "reversibility": "high",
+      "note": "100% of pipeline is one self-made relationship with one franchise group; fixable but currently absolute",
+      "recorded": "2026-08-29T11:55:38Z"
+    },
+    {
+      "node": "Undefined pricing and unit economics",
+      "class": "Economic",
+      "impact": "high",
+      "downstream_exposure": "high",
+      "reversibility": "high",
+      "note": "No price, no cost model, no margin analysis exists at all; blocks Gate D today but is cheap to fix",
+      "recorded": "2026-08-29T11:55:38Z"
+    },
+    {
+      "node": "No primary customer research conducted",
+      "class": "Customer",
+      "impact": "high",
+      "downstream_exposure": "high",
+      "reversibility": "high",
+      "note": "Zero interviews, zero behavioral evidence; cheap and fast to remedy",
+      "recorded": "2026-08-29T11:55:38Z"
+    },
+    {
+      "node": "MIDAS's existing internal platform may already solve this",
+      "class": "Market",
+      "impact": "high",
+      "downstream_exposure": "medium",
+      "reversibility": "low",
+      "note": "Could invalidate the core thesis if confirmed; not yet asked directly",
+      "recorded": "2026-08-29T11:55:39Z"
+    },
+    {
+      "node": "POPIA / data-privacy compliance unverified",
+      "class": "Legal",
+      "impact": "high",
+      "downstream_exposure": "medium",
+      "reversibility": "medium",
+      "note": "Real personal data (names, phone, email, vehicle regs) is processed with no compliance review",
+      "recorded": "2026-08-29T11:55:39Z"
+    },
+    {
+      "node": "No deployed backend, no independent security review",
+      "class": "Security",
+      "impact": "medium",
+      "downstream_exposure": "medium",
+      "reversibility": "high",
+      "note": "One real vulnerability already found and fixed internally; no external review has occurred",
+      "recorded": "2026-08-29T11:55:39Z"
+    },
+    {
+      "node": "Single-founder execution capacity, no sales/BD/legal team",
+      "class": "Execution",
+      "impact": "medium",
+      "downstream_exposure": "medium",
+      "reversibility": "low",
+      "note": "Strong technical execution demonstrated; no commercial or legal capacity exists",
+      "recorded": "2026-08-29T11:55:39Z"
+    },
+    {
+      "node": "WhatsApp/Meta/SendGrid API cost and rate-limit exposure at claimed scale",
+      "class": "Technical",
+      "impact": "medium",
+      "downstream_exposure": "medium",
+      "reversibility": "medium",
+      "note": "Real per-message provider costs at 300+ stores are entirely unmodeled",
+      "recorded": "2026-08-29T11:55:40Z"
+    }
+  ],
+  "stress": {
+    "CAC x2": {
+      "result": "No CAC baseline exists to double -- economics cannot be said to survive a stress test against an undefined starting point.",
+      "survives": false,
+      "recorded": "2026-08-29T11:55:40Z"
+    },
+    "Conversion /2": {
+      "result": "No conversion funnel exists yet (zero leads beyond the single target account) -- not assessable.",
+      "survives": false,
+      "recorded": "2026-08-29T11:55:40Z"
+    },
+    "Churn x2": {
+      "result": "No churn baseline exists (zero customers) -- not assessable.",
+      "survives": false,
+      "recorded": "2026-08-29T11:55:41Z"
+    },
+    "Price -30%": {
+      "result": "No price has been set, so a 30% cut cannot be modeled against a real margin -- not assessable.",
+      "survives": false,
+      "recorded": "2026-08-29T11:55:41Z"
+    },
+    "AI/API cost x5": {
+      "result": "WhatsApp Cloud API / SendGrid costs at 5x an already-unmodeled baseline would very likely break an undefined margin; no cost model exists to test this against.",
+      "survives": false,
+      "recorded": "2026-08-29T11:55:41Z"
+    },
+    "Key vendor unavailable": {
+      "result": "Meta could restrict/revoke WhatsApp Business API access for policy reasons; the entire unified-inbox concept depends on it with no fallback channel or vendor-diversification plan.",
+      "survives": false,
+      "recorded": "2026-08-29T11:55:42Z"
+    },
+    "Top customer lost": {
+      "result": "There is currently exactly one prospective customer (MIDAS, unconfirmed) and zero signed; losing it means losing 100% of the pipeline.",
+      "survives": false,
+      "recorded": "2026-08-29T11:55:42Z"
+    },
+    "Competitor launches substitute": {
+      "result": "MIDAS's own internal platform, or a low-cost respond.io/Front/Freshdesk subscription, could substitute immediately; no defensibility mechanism exists (see pass 15/49).",
+      "survives": false,
+      "recorded": "2026-08-29T11:55:42Z"
+    },
+    "Security incident": {
+      "result": "One real vulnerability (unauthenticated backend endpoints) was found and fixed internally pre-deployment this session -- a mildly positive process signal -- but no independent security review or incident-response plan exists for a real incident.",
+      "survives": false,
+      "recorded": "2026-08-29T11:55:42Z"
+    },
+    "Regulatory restriction appears": {
+      "result": "No POPIA or Meta-platform-policy review has been conducted; cannot claim survival of a regulatory-restriction scenario that has never been assessed.",
+      "survives": false,
+      "recorded": "2026-08-29T11:55:43Z"
+    }
+  },
+  "redteam": [
+    {
+      "hypothesis": "MIDAS's own existing 'centralised real-time platform serving 700+ users' (stated in the project's own dossier) may already deliver most of what MIDAS Connect proposes, making the core value proposition redundant.",
+      "confirms": "The dossier's supply-chain section describes this existing platform as real-time and already serving 700+ users; the demand-side framing is an inference by the product's creator, not a confirmed gap from MIDAS itself.",
+      "refutes": "The dossier explicitly frames that existing platform as covering ordering/inventory (supply-side), distinct from customer communication/enquiry-tracking (demand-side) -- but this distinction has never been confirmed directly with MIDAS, only inferred from public marketing material.",
+      "recorded": "2026-08-29T11:55:43Z"
+    }
+  ],
+  "blackteam": [
+    {
+      "challenge": "The entire audit target may be mis-framed as a scalable SaaS venture when it is really an unsolicited single-account enterprise sales motion. Distribution-scalability and CAC-based gates are structurally close to inapplicable at n=1 prospective accounts, and scoring them as if this were a venture-scale distribution problem may understate what actually matters right now: relationship and procurement dynamics with one specific enterprise buyer.",
+      "better_framing": "Evaluate this explicitly as a single-account enterprise land-and-expand motion: judge near-term success on relationship/procurement progress with MIDAS specifically, defer distribution-scale and CAC judgments until after (or if) a first account is landed, and treat productization as a separate, later decision gated on that outcome.",
+      "what_must_be_true": "A real MIDAS decision-maker engages, confirms the gap exists, and the economics work at a single-account pilot scale -- independent of whether this ever becomes a multi-customer SaaS business.",
+      "recorded": "2026-08-29T11:55:43Z"
+    }
+  ],
+  "dissent": [
+    {
+      "role": "Finance",
+      "position": "Structurally negative unit economics has not been established, but neither has ANY unit economics. Recommend TEST/HOLD rather than treating the absence of a proven-negative economics case as license for a BUILD posture -- undefined risk is not the same as acceptable risk.",
+      "evidence_basis": "Passes 21-25: no pricing, no cost model, no margin analysis exists anywhere in the project",
+      "recorded": "2026-08-29T11:55:44Z"
+    },
+    {
+      "role": "Distribution",
+      "position": "Disagree with treating single-account concentration as an automatically blocking Strategic risk at this stage. For a first enterprise sale, single-account focus is normal and often correct -- the risk becomes real only if the venture tries to scale or diversify claims before actually landing and serving that first account well.",
+      "evidence_basis": "Standard enterprise-sales pattern; matches the Black Team's land-and-expand reframing",
+      "recorded": "2026-08-29T11:55:44Z"
+    },
+    {
+      "role": "Security",
+      "position": "The unauthenticated-endpoint bug found and fixed this session is a good process signal, but the complete absence of any external security review before real credentials are ever provisioned should be treated as a hard pre-condition for Gate G clearance, not a nice-to-have improvement.",
+      "evidence_basis": "Pass 33, Pass 45 -- one real vulnerability class already manifested once",
+      "recorded": "2026-08-29T11:55:44Z"
+    }
+  ],
+  "gates": {
+    "A": {
+      "question": "Problem is real, significant and recurring",
+      "state": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Problem is plausible and internally coherent (desk research, E1) but never confirmed directly with a MIDAS stakeholder -- absence of evidence, not contradicting evidence.",
+      "evidence_grade": null,
+      "recorded": "2026-08-29T11:55:48Z"
+    },
+    "B": {
+      "question": "Demand is evidenced at sufficient strength",
+      "state": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Buyer/user identification unresolved, zero behavioral evidence (E0), no market-specific TAM validated. Real gaps, but nothing here contradicts demand -- it simply has not been tested.",
+      "evidence_grade": null,
+      "recorded": "2026-08-29T11:55:49Z"
+    },
+    "C": {
+      "question": "Solution produces superior or necessary outcome",
+      "state": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Solution is internally coherent but a simpler/cheaper existing alternative has not been ruled out, and no measurable value baseline exists.",
+      "evidence_grade": null,
+      "recorded": "2026-08-29T11:55:49Z"
+    },
+    "D": {
+      "question": "Business model can plausibly become profitable",
+      "state": "INSUFFICIENT_EVIDENCE",
+      "rationale": "No pricing model, no cost model, no unit economics exist in any form -- genuinely unknown, not proven negative (which would instead be a hard stop).",
+      "evidence_grade": null,
+      "recorded": "2026-08-29T11:55:49Z"
+    },
+    "E": {
+      "question": "Technical system is feasible and proportionate",
+      "state": "CLEARED",
+      "rationale": "Real, working, tested software exists (73 passing tests, live browser verification, reasonably proportionate architecture). One real vulnerability was found and fixed pre-deployment. Caveat: no independent penetration test has occurred.",
+      "evidence_grade": null,
+      "recorded": "2026-08-29T11:55:50Z"
+    },
+    "F": {
+      "question": "Distribution path is economically credible",
+      "state": "INSUFFICIENT_EVIDENCE",
+      "rationale": "No credible scalable distribution path exists (single account, no CAC basis) -- but per the Black Team's land-and-expand reframing, distribution-scale judgment may be premature at the single-account-sale stage this venture is actually at.",
+      "evidence_grade": null,
+      "recorded": "2026-08-29T11:55:50Z"
+    },
+    "G": {
+      "question": "Launch risk is acceptable: security, legal, reliability, support",
+      "state": "FAILED",
+      "rationale": "Affirmative evidence of missing launch-readiness controls, not mere absence of testing: no monitoring, no backups, no incident response plan, no POPIA review, no independent security review. These are confirmed-absent, not merely unmeasured.",
+      "evidence_grade": null,
+      "recorded": "2026-08-29T11:55:50Z"
+    },
+    "H": {
+      "question": "Commercial proof is repeatable",
+      "state": "FAILED",
+      "rationale": "Pass 46 requires E4+ transactional evidence to clear; actual evidence is E0 (zero contact, zero payment, zero pilot). Clear, unambiguous failure against the gate's own stated threshold.",
+      "evidence_grade": null,
+      "recorded": "2026-08-29T11:55:50Z"
+    },
+    "I": {
+      "question": "Scale does not destroy economics or operations",
+      "state": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Cannot assess whether scale destroys economics/operations when no baseline economics or operations exist yet.",
+      "evidence_grade": null,
+      "recorded": "2026-08-29T11:55:51Z"
+    },
+    "J": {
+      "question": "Advantage and adaptability support durability",
+      "state": "INSUFFICIENT_EVIDENCE",
+      "rationale": "No defensibility mechanism identified and no durability stress performed -- genuinely unknown at this stage, not a durability failure.",
+      "evidence_grade": null,
+      "recorded": "2026-08-29T11:55:51Z"
+    }
+  },
+  "decisions": [
+    {
+      "verdict": "TEST",
+      "meaning": "Potential exists but one or more critical uncertainties remain.",
+      "confidence": 30,
+      "upside": "A validated MIDAS pilot could be a strong reference account (300+-store franchise network) and prove out the connector-CRM concept for the broader SA auto-parts aftermarket vertical",
+      "downside": "Continued engineering investment with zero commercial validation; real POPIA/security/economics gaps could each independently kill the venture if surfaced late instead of now",
+      "capital": "Founder time only so far; no capital committed",
+      "time": "~1 week of engineering across this session's steward cycles; near-zero commercial/BD time invested",
+      "next_experiment": "A single real outreach/demo call with a named MIDAS decision-maker (or franchise owner), explicitly testing A-001, A-002 and A-004 simultaneously (pain confirmation, budget-holder identification, and whether the existing internal platform already covers this) -- the highest-information, lowest-cost test available given zero contact has occurred yet",
+      "kill_conditions": "MIDAS confirms its existing internal platform already covers this (A-004 falsified); explicit decline or no response after a genuine, documented outreach attempt (A-001/A-005 falsified); POPIA legal review finds a blocking, unfixable compliance gap (A-006 falsified)",
+      "review_trigger": "Any of: first real MIDAS contact is made and responds either way; a pricing/cost model is built and cost-tested against provider API pricing; a POPIA review is completed; MIDAS or a competitor confirms an existing internal tool already solves this",
+      "evidence_snapshot": {
+        "passes_complete": 50,
+        "weakest_evidence_grade": "E0",
+        "gates": {
+          "A": "INSUFFICIENT_EVIDENCE",
+          "B": "INSUFFICIENT_EVIDENCE",
+          "C": "INSUFFICIENT_EVIDENCE",
+          "D": "INSUFFICIENT_EVIDENCE",
+          "E": "CLEARED",
+          "F": "INSUFFICIENT_EVIDENCE",
+          "G": "FAILED",
+          "H": "FAILED",
+          "I": "INSUFFICIENT_EVIDENCE",
+          "J": "INSUFFICIENT_EVIDENCE"
+        },
+        "reality_gap": 3
+      },
+      "recorded": "2026-08-29T11:55:51Z"
+    }
+  ],
+  "hard_stops": []
+}

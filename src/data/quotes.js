@@ -88,3 +88,13 @@ export function quoteTotal(q) {
   const vat = q.vat ? sub * 0.15 : 0;
   return { sub, vat, total: sub + vat };
 }
+
+// Two seed orders above (ORD-5061, ORD-5063) were hardcoded with totals that
+// didn't reconcile with their linked quote's actual VAT-inclusive total
+// (found 2026-08-29 — one had VAT silently dropped, the other an unrelated
+// number). Deriving them from quoteTotal() here, once, keeps the seed data
+// internally consistent without duplicating the math by hand again.
+for (const order of ordersData) {
+  const quote = quotesData.find(q => q.id === order.quoteId);
+  if (quote) order.total = Math.round(quoteTotal(quote).total * 100) / 100;
+}

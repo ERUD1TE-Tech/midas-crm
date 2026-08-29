@@ -204,6 +204,11 @@ export function MidasProvider({ children }) {
   const convertQuoteToOrder = useCallback((quoteId) => {
     const q = quotes.find(x => x.id === quoteId);
     if (!q) return;
+    const existing = orders.find(o => o.quoteId === quoteId);
+    if (existing) {
+      showToast(`${quoteId} was already converted to ${existing.id}`, 'info');
+      return existing;
+    }
     const { total } = quoteTotal(q);
     const n = 5065 + orders.length;
     const order = {
