@@ -48,7 +48,14 @@ Skip straight to "One Work Cycle" below using the existing `VISION.md` /
 If this project has a working way for the user to reach the agent asynchronously
 during autonomous work — a chat bridge (Discord/Slack/etc.), an issue tracker, or
 similar — treat checking and reporting through it as part of this skill's
-operational loop, not an optional extra. If no such channel exists, skip this
+operational loop, not an optional extra. **Before assuming none exists, check
+whether this template's sibling-folder ecosystem already has a shared one** —
+e.g. `Z:\Projects\Tools\discord-bridge\` (see `README.md`'s "Sibling folders"),
+a real, already-configured, stateless Discord relay used across every project
+in that ecosystem, needing zero per-project setup (`sys.path.insert(0, r"Z:\
+Projects\Tools\discord-bridge\src")` then `import discord_bridge`). Only fall
+back to "no channel configured" if that shared resource genuinely isn't there
+either. If no such channel exists, skip this
 section entirely (there's nothing to check or report to).
 
 - **Checking once at the top of a cycle and never again is not enough.** A cycle

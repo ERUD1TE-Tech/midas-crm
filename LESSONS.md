@@ -61,3 +61,31 @@ before assuming the dev-server preview tooling still works — don't wait for a
 failure to notice. No new persistent rule file needed for this alone; captured here
 per CLAUDE.md §6 ("one-off mistake → usually no persistent rule" combined with "the
 principle is worth remembering, not proceduralizing").
+
+## 2026-08-29 — `python`/`python3` shell aliases are Windows Store shims on this machine, not real interpreters
+
+**What happened:** Running `python3 -c "..."` (and plain `python`) from the Bash
+tool in this environment fails with "Python was not found; run without arguments
+to install from the Microsoft Store" (exit code 49), even though a real Python
+3.12 install exists at `C:\Program Files\Python312\python.exe`. `where python`/
+`where py` surface several candidates, some of which are the same non-functional
+Store aliases.
+
+**Why it matters:** This isn't specific to MIDAS Connect — it's a property of the
+Windows machine itself, so it will recur any time a skill/tool invocation here
+needs to shell out to Python (e.g. calling `discord_bridge.py`'s functions, or any
+other `Z:\Projects\Tools\*` Python-based tool). A script that "worked when the
+tool's own README was written" can still fail here purely because of which
+`python` binary the shell resolves first — not because the tool itself is broken.
+
+**Fix applied:** Invoke the real interpreter by its full path,
+`"C:\Program Files\Python312\python.exe"`, rather than relying on `python`/
+`python3` resolving correctly.
+
+**Generalized rule:** On this machine, when a Python-based shared Tool
+(`discord-bridge`, `scavenge-scout`'s `scout.py`, `skunkworks-freeinference`,
+etc.) needs to be invoked from a shell tool, use the full interpreter path
+rather than bare `python`/`python3` — verify with `where python` if unsure which
+path is real. Not proceduralized into a rule file since it's a one-line
+operational fact, not a decision procedure; captured here so it isn't
+rediscovered by trial and error each time a new project hits it.

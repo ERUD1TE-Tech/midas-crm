@@ -3,6 +3,7 @@
 
 # Steward runtime bookkeeping — regenerates per-session, not meaningful history.
 .claude/state/steward-status.json
+.claude/scheduled_tasks.lock
 
 # Scratch/test artifacts from guardrail testing.
 scratch-guardrail-test/

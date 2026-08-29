@@ -1,6 +1,6 @@
 ---
 name: chat-bridge-listen-then-steward
-description: Use when the user wants to just idle/wait for their next message on a configured chat bridge (Discord/Slack/etc.) instead of the session ending completely — poll quietly, respond once a message arrives, then hand off to autonomous-project-steward. Different from the steward loop itself, which does real work every cycle; this skill does nothing but wait until there's something to respond to. Requires a project-specific chat-bridge module to be configured — inert without one.
+description: Use when the user wants to just idle/wait for their next message on a configured chat bridge (Discord/Slack/etc.) instead of the session ending completely — poll quietly, respond once a message arrives, then hand off to autonomous-project-steward. Different from the steward loop itself, which does real work every cycle; this skill does nothing but wait until there's something to respond to. Requires a chat-bridge module to be configured (check for a shared ecosystem-wide one first, e.g. Z:\Projects\Tools\discord-bridge, before assuming none exists) — inert without one.
 ---
 
 # chat-bridge-listen-then-steward — wait, respond, then hand off to steward
@@ -29,9 +29,15 @@ immediately starting steward work.
 
 ## Preconditions
 
-A project-specific chat-bridge module is configured and importable (bot
-token/channel ID or equivalent resolvable). If no such bridge exists in this
-project, this skill does not apply — use a plain session end instead.
+A chat-bridge module is configured and importable (bot token/channel ID or
+equivalent resolvable). **Check for a shared, ecosystem-wide bridge before
+assuming a project-specific one needs building** — e.g. this template's
+sibling-folder ecosystem (see `README.md`'s "Sibling folders") may already
+have a real, working one under `Z:\Projects\Tools\discord-bridge\` (or
+similar), shared and pre-configured across every project, needing zero
+per-project setup. Only if no such shared bridge exists AND the project
+hasn't set up its own does this skill not apply — use a plain session end
+instead.
 
 ## Procedure
 

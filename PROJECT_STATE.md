@@ -5,12 +5,14 @@
 > queue and `docs/autonomous-session-report.md` (generated per autonomous run) for
 > session-level history.
 
-**Last meaningful state transition:** 2026-08-29 — steward mode activated
-(`.claude/state/steward-status.json`) to drive MIDAS Connect toward
-commercial-ready completion, starting with the social connectors. First cycle
-delivered a tested, working connector architecture (see below). No Discord
-bridge exists for this project (D2 in DEFERRED_DECISIONS.md) — progress is
-tracked here and in PROJECT_TASKS.md instead until one is set up.
+**Last meaningful state transition:** 2026-08-29 — steward mode activated to
+drive MIDAS Connect toward commercial-ready completion, starting with the
+social connectors. First cycle delivered a tested, working connector
+architecture (see below). The template was then updated to reveal a shared,
+ecosystem-wide Discord bridge (`Z:\Projects\Tools\discord-bridge\`) — verified
+live from this project (D2 in DEFERRED_DECISIONS.md, now resolved); Discord
+progress reporting is genuinely available going forward, not merely tracked
+in these files.
 
 ## Current project status
 
