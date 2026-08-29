@@ -4,6 +4,14 @@ import { customers as initialCustomers } from '../data/customers';
 import { enquiries as initialEnquiries } from '../data/enquiries';
 import { quotesData, ordersData, quoteTotal } from '../data/quotes';
 import { branches } from '../data/branches';
+import { getAdapter } from '../connectors/registry.js';
+
+// Channels with a real (mock-for-now) connector adapter behind them, per
+// docs/CONNECTORS.md. Other channels (facebook/instagram/tiktok/webchat/
+// counter) fall back to local-only simulation until their adapters are built
+// (see PROJECT_TASKS.md T6) — replyEnquiry/simulateInboundMessage below
+// branch on this rather than assuming every channel has one.
+const CONNECTED_CHANNELS = ['whatsapp', 'email'];
 
 const MidasContext = createContext(null);
 
@@ -54,13 +62,60 @@ export function MidasProvider({ children }) {
     showToast(`Enquiry moved to ${stage}`, 'info');
   }, [showToast]);
 
-  const replyEnquiry = useCallback((id, text, channel) => {
+  const replyEnquiry = useCallback(async (id, text, channel) => {
+    const enq = enquiries.find(e => e.id === id);
+    const resolvedChannel = channel || enq?.channel;
+    let providerMessageId = null;
+    let sendFailed = false;
+
+    if (enq && CONNECTED_CHANNELS.includes(resolvedChannel)) {
+      const customer = customers.find(c => c.id === enq.customerId);
+      const to = resolvedChannel === 'whatsapp' ? customer?.phone : customer?.email;
+      if (to) {
+        const adapter = getAdapter(resolvedChannel);
+        const result = await adapter.sendMessage({ to, text, subject: enq.subject });
+        providerMessageId = result.providerMessageId;
+        sendFailed = result.status === 'failed';
+      }
+    }
+
     setEnquiries(prev => prev.map(e => e.id === id
       ? { ...e, unread: false, lastActivity: new Date().toISOString(),
-          thread: [...e.thread, { at: 'Just now', dir: 'outbound', channel: channel || e.channel, text }] }
+          thread: [...e.thread, {
+            at: 'Just now', dir: 'outbound', channel: resolvedChannel, text,
+            ...(providerMessageId ? { providerMessageId } : {}),
+          }] }
       : e));
-    showToast('Reply sent', 'success');
-  }, [showToast]);
+    showToast(sendFailed ? 'Reply saved, but the channel send failed' : 'Reply sent', sendFailed ? 'error' : 'success');
+  }, [enquiries, customers, showToast]);
+
+  /**
+   * Simulate a provider (WhatsApp/email) calling our webhook with a new
+   * inbound customer message — the mock equivalent of a real customer
+   * reply, routed through the same tested connector adapters `replyEnquiry`
+   * uses for outbound. See docs/CONNECTORS.md.
+   */
+  const simulateInboundMessage = useCallback((id, text) => {
+    const enq = enquiries.find(e => e.id === id);
+    if (!enq || !CONNECTED_CHANNELS.includes(enq.channel)) return;
+    const customer = customers.find(c => c.id === enq.customerId);
+    const from = enq.channel === 'whatsapp' ? customer?.phone : customer?.email;
+    if (!from) return;
+
+    const adapter = getAdapter(enq.channel);
+    const normalized = enq.channel === 'whatsapp'
+      ? adapter.simulateInbound({ from, text, contactName: enq.customerName })
+      : adapter.simulateInbound({ from, text, subject: enq.subject });
+
+    setEnquiries(prev => prev.map(e => e.id === id
+      ? { ...e, unread: true, lastActivity: new Date().toISOString(),
+          thread: [...e.thread, ...normalized.map(m => ({
+            at: 'Just now', dir: 'inbound', channel: enq.channel, text: m.text,
+            providerMessageId: m.providerMessageId,
+          }))] }
+      : e));
+    showToast(`Simulated incoming ${enq.channel} message`, 'info');
+  }, [enquiries, customers, showToast]);
 
   const assignEnquiry = useCallback((id, agent, branchId) => {
     setEnquiries(prev => prev.map(e => e.id === id ? { ...e, assignedTo: agent, branchId: branchId || e.branchId, unread: false } : e));
@@ -155,7 +210,7 @@ export function MidasProvider({ children }) {
     <MidasContext.Provider value={{
       customers, enquiries, quotes, orders, branches,
       activeBranch, setActiveBranch, scope, kpis,
-      addEnquiry, moveEnquiry, replyEnquiry, assignEnquiry, markRead,
+      addEnquiry, moveEnquiry, replyEnquiry, assignEnquiry, markRead, simulateInboundMessage,
       setConversationStatus, addNote,
       createQuote, convertQuoteToOrder, advanceOrder, setQuoteStatus,
       toast, showToast,

@@ -44,9 +44,18 @@ Verified by reading `src/` and running the dev server:
   for WhatsApp and email. Unified `NormalizedMessage` schema, a `ChannelAdapter`
   interface, real-payload-accurate normalize functions, client-safe mock adapters
   (usable in the SPA today), and server-only real adapters (Meta Cloud API /
-  SendGrid, not yet wired to any backend — see `docs/CONNECTORS.md`). 23 tests
-  passing via the newly-added vitest (`npm test`). Not yet imported by any UI
-  page — see PROJECT_TASKS.md T4.
+  SendGrid, not yet wired to any backend — see `docs/CONNECTORS.md`).
+- **New (2026-08-29): connectors are wired into the live UI, not just tested in
+  isolation.** `MidasContext.jsx`'s `replyEnquiry` routes WhatsApp/email sends
+  through the real (mock-for-now) adapter's `sendMessage`, resolving the
+  customer's phone/email from `src/data/customers.js`; a new `simulateInboundMessage`
+  + Inbox "Simulate incoming" button demonstrates the inbound path. Verified live
+  in a browser click-through (both directions appended real adapter-routed
+  messages, no console errors), not just via unit tests. Other channels
+  (facebook/instagram/tiktok/webchat) fall back to local-only behavior until
+  their adapters exist (PROJECT_TASKS.md T6).
+- 27 tests passing via vitest (`npm test`) — 23 connector-layer + 4 new
+  UI-wiring integration tests (`@testing-library/react` + jsdom, added this cycle).
 
 ## Known defects
 

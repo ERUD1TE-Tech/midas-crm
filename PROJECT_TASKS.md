@@ -11,7 +11,7 @@ CLAUDE.md §6 ordering used by the steward skill), `depends_on`, `notes`.
 
 | id | title | status | priority_tier | depends_on | notes |
 |---|---|---|---|---|---|
-| T4 | Wire `src/connectors/registry.js` mock adapters into the Inbox UI as a real "simulate incoming message" demo action | ready | 4 | — | Makes the connector layer demoable end-to-end in the pitch, not just covered by tests. See `docs/CONNECTORS.md` Next Steps #1. |
+| T4 | ~~Wire connectors into the Inbox UI~~ — **done 2026-08-29** | done | — | — | See Completed table. |
 | T5 | Stand up `server/` Node/Express backend hosting the real WhatsApp/email adapters + webhook endpoints | blocked | 4 | D1 (DEFERRED_DECISIONS.md) | Real accounts/API keys still needed from the user regardless (see D1) — but the server scaffold itself can be built now against the mocked-fetch-tested adapter contracts. |
 | T6 | Add Instagram/Facebook connector adapters following the WhatsApp/email pattern | ready | 5 | T4 | Meta's Messenger/Instagram Messaging APIs share most of WhatsApp Cloud API's webhook shape per `docs/CONNECTORS.md`. |
 | T1 | Investigate stray `#E4002B` red hex in `MidasContext.jsx` (`avatarColor`) | ready | 6 | — | Inconsistent with corrected MIDAS Orange brand identity; unclear yet if visually significant. See PROJECT_STATE.md known defects. |
@@ -31,3 +31,4 @@ CLAUDE.md §6 ordering used by the steward skill), `depends_on`, `notes`.
 | — | Research real WhatsApp Cloud API + SendGrid Inbound Parse/Mail Send payload shapes (2 parallel background agents) | 2026-08-29 | Findings cited inline in `src/connectors/*` source and `docs/CONNECTORS.md` |
 | — | Add vitest as the project's test runner (none existed) | 2026-08-29 | `npm test` runs; `npm audit fix` also applied for a non-breaking react-router advisory |
 | — | Build the connector architecture: unified message schema, adapter interface, WhatsApp + email normalize/mock/real adapters, registry | 2026-08-29 | 23 tests passing (`npm test`); `npm run build` still clean, bundle size unaffected (not yet imported by UI) |
+| T4 | Wire connectors into Inbox UI: `replyEnquiry` now calls the real adapter's `sendMessage` for WhatsApp/email enquiries; new "Simulate incoming" button calls `simulateInbound` | 2026-08-29 | 27 tests passing (4 new integration tests in `src/context/__tests__/MidasContext.test.jsx` using `@testing-library/react` + jsdom); `npm run build` clean; live browser click-through confirmed both directions append real adapter-routed messages with no console errors |

@@ -27,7 +27,8 @@ const aiDraft = (c) => {
 
 export default function Inbox() {
   const navigate = useNavigate();
-  const { enquiries, replyEnquiry, setConversationStatus, assignEnquiry, addNote, markRead, createQuote, showToast } = useMidas();
+  const { enquiries, replyEnquiry, setConversationStatus, assignEnquiry, addNote, markRead, createQuote, showToast, simulateInboundMessage } = useMidas();
+  const CONNECTED_CHANNELS = ['whatsapp', 'email'];
 
   const [statusTab, setStatusTab] = useState('open');
   const [channelFilter, setChannelFilter] = useState('all');
@@ -62,6 +63,12 @@ export default function Inbox() {
     if (noteMode) { addNote(selected.id, draft.trim(), 'Anmari'); }
     else { replyEnquiry(selected.id, draft.trim(), selected.channel); }
     setDraft('');
+  };
+
+  const simulateReply = () => {
+    if (!selected) return;
+    const canned = `Thanks for the update — ${selected.customerName.split(' ')[0]} here, still keen. Any chance you can confirm the price again?`;
+    simulateInboundMessage(selected.id, canned);
   };
 
   const statusBadge = (s) => {
@@ -137,6 +144,11 @@ export default function Inbox() {
                   <div className="assign-menu">
                     {agents.map(a => <button key={a} onClick={() => { assignEnquiry(selected.id, a); setAssignOpen(false); }}>{a}</button>)}
                   </div>
+                )}
+                {CONNECTED_CHANNELS.includes(selected.channel) && (
+                  <button className="btn btn-secondary btn-sm" onClick={simulateReply} title="Simulate the customer sending a new message through this channel's live connector">
+                    <MessageSquare size={13} /> Simulate incoming
+                  </button>
                 )}
                 {selected.status !== 'pending' && <button className="btn btn-secondary btn-sm" onClick={() => setConversationStatus(selected.id, 'pending')}><Clock3 size={13} /> Snooze</button>}
                 {selected.status !== 'closed'
