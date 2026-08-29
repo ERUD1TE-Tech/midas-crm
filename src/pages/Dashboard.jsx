@@ -1,4 +1,4 @@
-// src/pages/Dashboard.jsx — Respond.io-style snapshot for Midas Paarl
+// src/pages/Dashboard.jsx — Respond.io-style snapshot for Midas Bredasdorp
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Inbox, Clock, CheckCircle2, ArrowRight, MessageSquare, TrendingUp, TrendingDown } from 'lucide-react';

@@ -93,11 +93,16 @@ Verified by reading `src/` and running the dev server:
 
 ## Known defects
 
-- ~~**Store-name inconsistency**~~ — **fixed 2026-08-29**. Root cause: the `store`
-  object in `src/data/enquiries.js` had every field (address, phone, email domain,
-  its own header comment) pointing to Bredasdorp except `name: 'Midas Paarl'`, a
-  stale copy-paste leftover. Changed to `'Midas Bredasdorp'`; verified via dev-server
-  screenshot that sidebar and dashboard greeting now agree with `index.html`'s title.
+- ~~**Store-name inconsistency**~~ — **fixed 2026-08-29 (in two passes).** First
+  pass fixed the `store.name` data field (`src/data/enquiries.js`) but missed
+  that "Midas Paarl" was *also* hardcoded into several user-visible UI strings
+  (Settings' Facebook description, the Contacts page subtitle, Inbox's quick-
+  reply and AI-draft text, Broadcasts' placeholder) plus file header comments.
+  Second pass found and fixed all remaining instances via `grep -rn "Midas
+  Paarl" src/` (confirmed clean) and added a regression test
+  (`src/__tests__/storeName.test.js`) that greps all source files so this
+  class of bug can't silently reappear. Verified live in-browser (Contacts
+  and Settings pages) after the fix.
 - ~~**Stale brand color in `BRAND_RESEARCH.md`**~~ — **fixed 2026-08-29**. Added a
   correction note at the top of the file pointing to `MIDAS_DOSSIER.md` §6 as
   authoritative (MIDAS Orange, ~#F5631E, not the red originally captured — that

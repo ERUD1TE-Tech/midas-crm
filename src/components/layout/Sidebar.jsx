@@ -1,4 +1,4 @@
-// src/components/layout/Sidebar.jsx — Respond.io-style nav for Midas Paarl
+// src/components/layout/Sidebar.jsx — Respond.io-style nav for Midas Bredasdorp
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useMidas } from '../../context/MidasContext';

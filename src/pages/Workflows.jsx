@@ -1,4 +1,4 @@
-// src/pages/Workflows.jsx — Respond.io-style automation for Midas Paarl
+// src/pages/Workflows.jsx — Respond.io-style automation for Midas Bredasdorp
 import React, { useState } from 'react';
 import { Workflow, Zap, Clock, MessageSquare, UserPlus, Tag, Star, ArrowRight, Plus, X } from 'lucide-react';
 import { channelMeta } from '../data/enquiries';

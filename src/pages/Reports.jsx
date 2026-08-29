@@ -1,4 +1,4 @@
-// src/pages/Reports.jsx — Respond.io-style conversation analytics for Midas Paarl
+// src/pages/Reports.jsx — Respond.io-style conversation analytics for Midas Bredasdorp
 import React from 'react';
 import { AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Clock, MessageSquare, CheckCircle2, Smile } from 'lucide-react';

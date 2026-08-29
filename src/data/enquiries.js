@@ -1,4 +1,4 @@
-// src/data/enquiries.js — Omnichannel conversations for Midas Paarl (Respond.io-style).
+// src/data/enquiries.js — Omnichannel conversations for Midas Bredasdorp (Respond.io-style).
 // Every customer message across WhatsApp, Facebook, Instagram, TikTok, Email & Webchat in one inbox.
 // conversation status: open → pending → closed. Sales stage kept as a lightweight lifecycle tag.
 

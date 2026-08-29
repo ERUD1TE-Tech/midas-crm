@@ -50,7 +50,7 @@ export default function Contacts() {
       <div className="page-header">
         <div className="page-header-left">
           <h2>Contacts</h2>
-          <p>{contacts.length} people have messaged Midas Paarl · merged across every channel</p>
+          <p>{contacts.length} people have messaged Midas Bredasdorp · merged across every channel</p>
         </div>
         <div className="input-icon-wrap" style={{ width: 260 }}>
           <Search size={15} className="icon" />

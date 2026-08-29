@@ -1,4 +1,4 @@
-// src/pages/Inbox.jsx — Respond.io-style omnichannel unified inbox for Midas Paarl
+// src/pages/Inbox.jsx — Respond.io-style omnichannel unified inbox for Midas Bredasdorp
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -10,7 +10,7 @@ import { useMidas } from '../context/MidasContext';
 import ChannelIcon from '../components/ChannelIcon';
 
 const quickReplies = [
-  { label: '👋 Greeting', text: 'Hi there, thanks for messaging Midas Paarl! How can we help you today?' },
+  { label: '👋 Greeting', text: 'Hi there, thanks for messaging Midas Bredasdorp! How can we help you today?' },
   { label: '✅ In stock', text: "Good news — we have that in stock. You're welcome to collect anytime before 17:30, or we can hold one for you." },
   { label: '🔋 Battery check', text: 'We do free battery checks in-store. Pop in and we’ll test it while you wait.' },
   { label: '📍 Directions', text: `We're on the corner of All Saints Rd & Buitekant St, Bredasdorp. Open ${store.hours}.` },
@@ -22,7 +22,7 @@ const aiDraft = (c) => {
   if (/battery/i.test(c.subject)) return `Hi ${first}, yes we can help with a battery. We stock Willard & Osram — and battery checks are free in-store. Would you like us to hold one for collection today?`;
   if (/seat|cover|reel|accessor/i.test(c.subject)) return `Hi ${first}! Thanks for the message 😊 Yes we have those in stock in a few colours. Would you like me to send pricing and hold a set for you?`;
   if (/deliver/i.test(c.subject)) return `Hi ${first}! We're based in Bredasdorp and can arrange delivery to nearby towns like Napier — let me confirm the fee for your order.`;
-  return `Hi ${first}, thanks for reaching out to Midas Paarl! Happy to help — could you let me know your vehicle so I can check the right part for you?`;
+  return `Hi ${first}, thanks for reaching out to Midas Bredasdorp! Happy to help — could you let me know your vehicle so I can check the right part for you?`;
 };
 
 export default function Inbox() {

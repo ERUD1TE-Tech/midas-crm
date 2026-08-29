@@ -89,3 +89,40 @@ rather than bare `python`/`python3` — verify with `where python` if unsure whi
 path is real. Not proceduralized into a rule file since it's a one-line
 operational fact, not a decision procedure; captured here so it isn't
 rediscovered by trial and error each time a new project hits it.
+
+## 2026-08-29 — Fixing one occurrence of a wrong value is not the same as fixing the bug class
+
+**What happened:** An earlier session fixed `store.name` in `src/data/enquiries.js`
+from the stale "Midas Paarl" to "Midas Bredasdorp" and declared the store-name
+inconsistency resolved, verified via one screenshot (sidebar + dashboard
+greeting). A later steward cycle found "Midas Paarl" still hardcoded into six
+*other* user-visible strings across the app (Settings' channel description,
+Contacts' page subtitle, Inbox's quick-reply button text, Inbox's AI-draft
+fallback text, Broadcasts' placeholder text) plus eight file-header comments
+— none of which the single data-field fix touched, because they were
+independent string literals, not derived from `store.name`.
+
+**Why it matters:** Verifying a fix by checking the specific spot you changed
+(and one or two obviously-related UI elements) proves that spot is fixed — it
+says nothing about whether the same wrong value is duplicated elsewhere in the
+codebase as independent literals. A "fixed" status recorded in `PROJECT_STATE.md`
+after only a partial fix creates false confidence that gets carried forward
+(exactly what happened here — the item was marked done and moved past).
+
+**Fix applied:** `grep -rn "Midas Paarl" src/` across the *entire* source tree
+before considering the class of bug resolved, not just the one file that
+prompted the investigation. Fixed all six user-visible instances plus the
+comments, and added `src/__tests__/storeName.test.js` — a regression test that
+greps all source files for the stale name — so this can't silently reappear
+in a future edit without a test failure surfacing it.
+
+**Generalized rule:** When fixing a wrong hardcoded value (a name, a URL, a
+color, any literal that "should" be consistent across a codebase), grep the
+whole tree for the wrong value *before* declaring the fix complete — don't
+stop at the one occurrence that prompted the investigation. For anything
+likely to be duplicated as independent string literals rather than derived
+from one source of truth, consider adding a cheap regression test (a grep-based
+test, as here, costs almost nothing and catches silent reintroduction) rather
+than trusting future editors to remember the constraint. Ties to CLAUDE.md §7
+(Verification) — "verified" should mean the actual scope of the claim was
+checked, not just the specific instance that was top of mind.

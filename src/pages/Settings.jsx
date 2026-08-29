@@ -6,7 +6,7 @@ import ChannelIcon from '../components/ChannelIcon';
 
 const initialChannels = [
   { id: 'whatsapp', name: 'WhatsApp Business', desc: 'Your main line to customers', channel: 'whatsapp', status: 'connected', color: '#25D366' },
-  { id: 'facebook', name: 'Facebook Messenger', desc: 'Midas Paarl page', channel: 'facebook', status: 'connected', color: '#1877F2' },
+  { id: 'facebook', name: 'Facebook Messenger', desc: 'Midas Bredasdorp page', channel: 'facebook', status: 'connected', color: '#1877F2' },
   { id: 'instagram', name: 'Instagram DM', desc: '@CC Auto Spares', channel: 'instagram', status: 'connected', color: '#E1306C' },
   { id: 'tiktok', name: 'TikTok', desc: '@CC Auto Spares comments & DMs', channel: 'tiktok', status: 'connected', color: '#F5631E' },
   { id: 'email', name: 'Email', desc: 'info@midas-bredasdorp.co.za', channel: 'email', status: 'connected', color: '#818CF8' },

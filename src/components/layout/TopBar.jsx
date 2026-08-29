@@ -1,4 +1,4 @@
-// src/components/layout/TopBar.jsx — single-store top bar for Midas Paarl
+// src/components/layout/TopBar.jsx — single-store top bar for Midas Bredasdorp
 import React, { useState } from 'react';
 import { Search, Bell, Plus, HelpCircle, Clock, X, Car } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -9,7 +9,7 @@ import ChannelIcon from '../ChannelIcon';
 const pageTitles = {
   '/': { title: 'Dashboard', sub: 'Your conversations & activity at a glance' },
   '/inbox': { title: 'Inbox', sub: 'Every customer message, every channel, one place' },
-  '/contacts': { title: 'Contacts', sub: 'Everyone who has messaged Midas Paarl' },
+  '/contacts': { title: 'Contacts', sub: 'Everyone who has messaged Midas Bredasdorp' },
   '/broadcasts': { title: 'Broadcasts', sub: 'Send a message to a group of customers' },
   '/workflows': { title: 'Workflows', sub: 'Automate the replies you send over and over' },
   '/reports': { title: 'Reports', sub: 'Response times, channels & conversation volume' },

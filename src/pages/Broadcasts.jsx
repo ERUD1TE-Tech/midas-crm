@@ -1,4 +1,4 @@
-// src/pages/Broadcasts.jsx — Respond.io-style bulk messaging for Midas Paarl
+// src/pages/Broadcasts.jsx — Respond.io-style bulk messaging for Midas Bredasdorp
 import React, { useState } from 'react';
 import { Megaphone, Send, Check, Clock, Users, Plus } from 'lucide-react';
 import { channelMeta } from '../data/enquiries';
@@ -83,7 +83,7 @@ export default function Broadcasts() {
             </div>
             <div className="input-group mb-16">
               <label className="input-label">Message</label>
-              <textarea className="input" style={{ minHeight: 110 }} placeholder="e.g. 🔋 Free battery check this Saturday at Midas Paarl — pop in before 13:00!" value={msg} onChange={e => setMsg(e.target.value)} />
+              <textarea className="input" style={{ minHeight: 110 }} placeholder="e.g. 🔋 Free battery check this Saturday at Midas Bredasdorp — pop in before 13:00!" value={msg} onChange={e => setMsg(e.target.value)} />
               <span style={{ fontSize: 11, color: 'var(--t5)' }}>{msg.length} characters · replies land back in your Inbox</span>
             </div>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
