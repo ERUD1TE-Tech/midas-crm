@@ -54,8 +54,17 @@ Verified by reading `src/` and running the dev server:
   messages, no console errors), not just via unit tests. Other channels
   (facebook/instagram/tiktok/webchat) fall back to local-only behavior until
   their adapters exist (PROJECT_TASKS.md T6).
-- 27 tests passing via vitest (`npm test`) — 23 connector-layer + 4 new
-  UI-wiring integration tests (`@testing-library/react` + jsdom, added this cycle).
+- **New (2026-08-29): `server/` — a real Express backend for the real adapters.**
+  Was the missing piece identified in `docs/CONNECTORS.md`: somewhere to hold
+  provider credentials and receive webhook POSTs, which the client-only SPA
+  structurally cannot do. Exposes WhatsApp webhook verification/receipt,
+  SendGrid Inbound Parse receipt, and a generic `/api/send` outbound endpoint.
+  Not deployed anywhere yet, and not wired to the frontend (which still uses
+  the client-safe mocks directly during the pitch demo — no reason to add a
+  server round-trip with nothing real behind it yet). Smoke-tested by actually
+  running the process and hitting it with `curl`, not just via supertest.
+- 37 tests passing via vitest (`npm test`) — 23 connector-layer + 4 UI-wiring +
+  10 server tests (added across this cycle).
 
 ## Known defects
 

@@ -16,3 +16,8 @@ Thumbs.db
 # Node / build output — regenerated via `npm install` / `npm run build`.
 node_modules/
 dist/
+
+# Real connector credentials — see server/ENV_TEMPLATE.md. Never commit these.
+.env
+.env.*
+server/.env

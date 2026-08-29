@@ -1,0 +1,124 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import request from 'supertest';
+import { createHmac } from 'node:crypto';
+import { createApp } from '../app.js';
+import { _resetAdapters } from '../adapters.js';
+
+const ORIGINAL_ENV = { ...process.env };
+
+function resetEnv() {
+  for (const key of Object.keys(process.env)) {
+    if (key.startsWith('WHATSAPP_') || key.startsWith('SENDGRID_')) delete process.env[key];
+  }
+  Object.assign(process.env, ORIGINAL_ENV);
+}
+
+describe('server/app (no adapters configured)', () => {
+  beforeEach(() => { resetEnv(); _resetAdapters(); });
+  afterEach(() => { resetEnv(); _resetAdapters(); });
+
+  it('reports both adapters unconfigured on /healthz', async () => {
+    const res = await request(createApp()).get('/healthz');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ status: 'ok', adapters: { whatsapp: false, email: false } });
+  });
+
+  it('returns 501 (not 500) for an unconfigured send request', async () => {
+    const res = await request(createApp()).post('/api/send').send({ channel: 'whatsapp', to: '123', text: 'hi' });
+    expect(res.status).toBe(501);
+  });
+
+  it('returns 501 for an unconfigured WhatsApp webhook verification', async () => {
+    const res = await request(createApp()).get('/webhooks/whatsapp').query({ 'hub.mode': 'subscribe' });
+    expect(res.status).toBe(501);
+  });
+});
+
+describe('server/app (WhatsApp adapter configured)', () => {
+  beforeEach(() => {
+    resetEnv();
+    process.env.WHATSAPP_ACCESS_TOKEN = 'tok';
+    process.env.WHATSAPP_PHONE_NUMBER_ID = '106540352242922';
+    process.env.WHATSAPP_VERIFY_TOKEN = 'my-verify-token';
+    process.env.WHATSAPP_APP_SECRET = 'my-app-secret';
+    _resetAdapters();
+  });
+  afterEach(() => { resetEnv(); _resetAdapters(); });
+
+  it('reports whatsapp configured on /healthz', async () => {
+    const res = await request(createApp()).get('/healthz');
+    expect(res.body.adapters.whatsapp).toBe(true);
+  });
+
+  it('completes the GET webhook verification handshake', async () => {
+    const res = await request(createApp()).get('/webhooks/whatsapp').query({
+      'hub.mode': 'subscribe', 'hub.verify_token': 'my-verify-token', 'hub.challenge': 'CHALLENGE123',
+    });
+    expect(res.status).toBe(200);
+    expect(res.text).toBe('CHALLENGE123');
+  });
+
+  it('rejects a GET verification with the wrong token', async () => {
+    const res = await request(createApp()).get('/webhooks/whatsapp').query({
+      'hub.mode': 'subscribe', 'hub.verify_token': 'wrong', 'hub.challenge': 'CHALLENGE123',
+    });
+    expect(res.status).toBe(403);
+  });
+
+  it('accepts a correctly-signed POST webhook and stores the normalized message', async () => {
+    const app = createApp();
+    const payload = {
+      entry: [{ changes: [{ field: 'messages', value: { messages: [
+        { from: '27821234567', id: 'wamid.abc', timestamp: '1749416383', type: 'text', text: { body: 'Hi there' } },
+      ] } }] }],
+    };
+    const rawBody = JSON.stringify(payload);
+    const signature = 'sha256=' + createHmac('sha256', 'my-app-secret').update(rawBody).digest('hex');
+
+    const postRes = await request(app).post('/webhooks/whatsapp')
+      .set('Content-Type', 'application/json').set('x-hub-signature-256', signature).send(rawBody);
+    expect(postRes.status).toBe(200);
+
+    const messagesRes = await request(app).get('/api/messages');
+    expect(messagesRes.body).toHaveLength(1);
+    expect(messagesRes.body[0].text).toBe('Hi there');
+  });
+
+  it('rejects a POST webhook with an invalid signature', async () => {
+    const res = await request(createApp()).post('/webhooks/whatsapp')
+      .set('x-hub-signature-256', 'sha256=deadbeef').send({ entry: [] });
+    expect(res.status).toBe(403);
+  });
+});
+
+describe('server/app (Email adapter configured)', () => {
+  beforeEach(() => {
+    resetEnv();
+    process.env.SENDGRID_API_KEY = 'SG.key';
+    process.env.SENDGRID_FROM_ADDRESS = 'support@midas.co.za';
+    _resetAdapters();
+  });
+  afterEach(() => { resetEnv(); _resetAdapters(); });
+
+  it('accepts a SendGrid Inbound Parse-shaped multipart POST', async () => {
+    const app = createApp();
+    const res = await request(app).post('/webhooks/email')
+      .field('to', 'support@yourcrm.com')
+      .field('from', 'jane@customer.com')
+      .field('subject', 'Question')
+      .field('text', 'When will it ship?')
+      .field('headers', 'Message-ID: <abc@mail.gmail.com>');
+    expect(res.status).toBe(200);
+
+    const messagesRes = await request(app).get('/api/messages');
+    expect(messagesRes.body).toHaveLength(1);
+    expect(messagesRes.body[0].contactExternalId).toBe('jane@customer.com');
+  });
+
+  it('enforces the shared-secret check when SENDGRID_INBOUND_SHARED_SECRET is set', async () => {
+    process.env.SENDGRID_INBOUND_SHARED_SECRET = 'topsecret';
+    _resetAdapters();
+    const res = await request(createApp()).post('/webhooks/email?secret=wrong').field('from', 'a@b.com').field('text', 'hi');
+    expect(res.status).toBe(403);
+  });
+});

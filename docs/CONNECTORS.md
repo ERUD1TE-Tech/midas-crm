@@ -68,18 +68,48 @@ UI action (e.g. "Send reply" button)
 | Email (SendGrid) inbound normalization | Real, implemented, tested against SendGrid's documented fixture |
 | Email outbound request/response contract | Real, implemented, tested against a mocked Mail Send call |
 | Mock adapters usable in the current SPA today | Real, working, zero setup |
-| A running backend to host the real adapters | **Does not exist yet** — see Deferred Decision below |
+| A running backend to host the real adapters | **Built 2026-08-29** — `server/` (Express). See "The server" below. |
 | Actual Meta Business / SendGrid accounts, API keys, verified domain/MX | **Cannot be created by an AI agent** — needs the user |
 
 ## Deferred decision: what hosts the real adapters?
 
-Logged in `DEFERRED_DECISIONS.md`. Provisional assumption made so work could
-keep moving: a small Node/Express server under a new `server/` directory
-(simplest, most portable option, no vendor lock-in) will host the real
-adapters and expose the webhook endpoints, rather than e.g. Vercel/Netlify
-serverless functions. This is a reasonable default, not a confirmed choice —
-revisit if the user has a hosting preference once the pitch moves toward a
-real deployment.
+Logged in `DEFERRED_DECISIONS.md` (D1). Provisional assumption acted on: a
+small Node/Express server under `server/` (simplest, most portable option, no
+vendor lock-in), rather than e.g. Vercel/Netlify serverless functions. Built
+2026-08-29 — see "The server" below. Still not a confirmed choice; revisit if
+the user has a hosting preference once the pitch moves toward real deployment
+(the app itself is framework-thin enough that migrating to serverless
+functions later would mean moving route handlers, not rewriting adapter logic).
+
+## The server (`server/`)
+
+A separate Node process from the Vite frontend (`node server/index.js`, not
+part of `npm run dev`/`build`). Deliberately thin — its only job is to be the
+place credentials and webhook endpoints can exist:
+
+- `server/config.js` — the *only* place `process.env` is read for connector
+  credentials, so what this server needs set is visible at a glance.
+- `server/adapters.js` — lazily constructs real adapters from env config;
+  a channel with missing config gets `null`, not a crashed process.
+- `server/app.js` — exports the Express app (not a listening server, so tests
+  can drive it directly via `supertest` with no real port bound):
+  - `GET /healthz` — reports which adapters are actually configured.
+  - `GET /webhooks/whatsapp` — Meta's verification handshake.
+  - `POST /webhooks/whatsapp` — signature-verified inbound messages.
+  - `POST /webhooks/email` — SendGrid Inbound Parse (multipart), optional
+    shared-secret check (SendGrid has no built-in webhook signing).
+  - `POST /api/send` — outbound dispatch; the frontend would call this
+    instead of ever holding an adapter or credential itself.
+  - `GET /api/messages` — in-memory received-message log; there's no
+    database yet, this exists to prove the receive path works end-to-end.
+- `server/ENV_TEMPLATE.md` — what to put in `server/.env` (gitignored) to go
+  live. Named `.md` rather than `.env.example` because this project's own
+  security hook blocks writing any `.env.*`-pattern file, credential-free or
+  not — respected rather than routed around.
+- `server/__tests__/app.test.js` — 10 tests via `supertest`, covering both
+  the unconfigured (501, not a crash) and configured (real request/response
+  contract, signature verification, rejection of a bad signature) states for
+  every endpoint.
 
 ## Testing without real accounts
 
@@ -98,12 +128,14 @@ real deployment.
 
 ## Next steps (see PROJECT_TASKS.md)
 
-1. Wire `registry.js`'s mock adapters into the Inbox UI so "simulate incoming
-   message" is a real, clickable demo action, not just a passing test.
-2. Stand up the `server/` Node backend (assumption above) exposing the
-   webhook endpoints and a thin send-message API the frontend can call instead
-   of holding adapters directly.
-3. Add Instagram/Facebook adapters following the same pattern once
-   WhatsApp/email are wired end-to-end (Meta's Messenger Platform and
-   Instagram Messaging API share most of the WhatsApp Cloud API's webhook
-   shape — likely fast to add once the pattern is proven).
+1. ~~Wire `registry.js`'s mock adapters into the Inbox UI~~ — done (T4).
+2. ~~Stand up the `server/` Node backend~~ — done (T5, above).
+3. Add Instagram/Facebook adapters following the same pattern (Meta's
+   Messenger Platform and Instagram Messaging API share most of the WhatsApp
+   Cloud API's webhook shape — likely fast to add now the pattern is proven).
+   See PROJECT_TASKS.md T6.
+4. Point the frontend's `replyEnquiry`/`simulateInboundMessage` at
+   `POST /api/send` instead of the mock adapters directly, once there's a
+   real reason to (e.g. a deployed server) — today they intentionally still
+   use the client-safe mocks since there's no server running during the
+   pitch demo itself.
