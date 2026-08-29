@@ -11,6 +11,11 @@ it comes from.
 ```
 PORT=8787
 
+# REQUIRED to use /api/send or /api/messages at all — without this they
+# return 501 (fails closed, not open). Generate any long random string.
+# Callers must send `Authorization: Bearer <this value>`.
+INTERNAL_API_KEY=
+
 # Meta WhatsApp Cloud API — developers.facebook.com/docs/whatsapp/cloud-api
 WHATSAPP_ACCESS_TOKEN=
 WHATSAPP_PHONE_NUMBER_ID=

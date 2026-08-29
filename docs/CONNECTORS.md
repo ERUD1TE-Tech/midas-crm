@@ -104,9 +104,15 @@ place credentials and webhook endpoints can exist:
   - `POST /webhooks/email` — SendGrid Inbound Parse (multipart), optional
     shared-secret check (SendGrid has no built-in webhook signing).
   - `POST /api/send` — outbound dispatch; the frontend would call this
-    instead of ever holding an adapter or credential itself.
+    instead of ever holding an adapter or credential itself. **Requires**
+    `Authorization: Bearer <INTERNAL_API_KEY>` — see below.
   - `GET /api/messages` — in-memory received-message log; there's no
     database yet, this exists to prove the receive path works end-to-end.
+    **Requires** the same bearer auth as `/api/send`.
+  - Unlike the webhook endpoints (protected by each provider's own signature/
+    secret check), `/api/send` and `/api/messages` had no protection of their
+    own until this was caught mid-cycle and fixed: `INTERNAL_API_KEY` unset
+    means those two endpoints return 501 (fails closed), never silently open.
 - `server/ENV_TEMPLATE.md` — what to put in `server/.env` (gitignored) to go
   live. Named `.md` rather than `.env.example` because this project's own
   security hook blocks writing any `.env.*`-pattern file, credential-free or

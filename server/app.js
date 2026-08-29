@@ -13,7 +13,25 @@
 import express from 'express';
 import multer from 'multer';
 import { getWhatsAppAdapter, getEmailAdapter, getFacebookAdapter, getInstagramAdapter } from './adapters.js';
-import { emailWebhookSecretFromEnv } from './config.js';
+import { emailWebhookSecretFromEnv, internalApiKeyFromEnv } from './config.js';
+
+/**
+ * Protects /api/* (send + read-messages) — the only routes here with no
+ * provider-side signature/secret check of their own. Unlike the per-channel
+ * adapters (missing config -> 501 for that channel only), a missing
+ * INTERNAL_API_KEY disables *all* of /api/* — there is no safe "open"
+ * default for an endpoint that can send real messages or read the message
+ * log, so this fails closed rather than fails open.
+ */
+function requireApiKey(req, res, next) {
+  const expected = internalApiKeyFromEnv();
+  if (!expected) return res.status(501).json({ error: 'INTERNAL_API_KEY not configured — /api/* is disabled' });
+
+  const header = req.get('authorization') || '';
+  const provided = header.startsWith('Bearer ') ? header.slice(7) : null;
+  if (provided !== expected) return res.sendStatus(401);
+  next();
+}
 
 const upload = multer(); // parses multipart/form-data into req.body, no disk storage
 
@@ -99,7 +117,7 @@ export function createApp() {
 
   // --- Outbound send (frontend calls this instead of holding adapters) --
 
-  app.post('/api/send', express.json(), async (req, res) => {
+  app.post('/api/send', requireApiKey, express.json(), async (req, res) => {
     const { channel, ...msg } = req.body || {};
     const adapterGetters = {
       whatsapp: getWhatsAppAdapter, email: getEmailAdapter,
@@ -114,7 +132,7 @@ export function createApp() {
 
   // --- Demo/debug surface for received messages ------------------------
 
-  app.get('/api/messages', (req, res) => res.json(receivedMessages));
+  app.get('/api/messages', requireApiKey, (req, res) => res.json(receivedMessages));
 
   return app;
 }

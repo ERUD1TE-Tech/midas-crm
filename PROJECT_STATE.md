@@ -75,7 +75,14 @@ Verified by reading `src/` and running the dev server:
   this repo's mock data predates that field). `server/` gained matching
   webhook routes via a shared `registerMetaWebhook` helper (WhatsApp/
   Facebook/Instagram all use the same GET-handshake + HMAC-signature pattern).
-- 58 tests passing via vitest (`npm test`) — connector-layer + UI-wiring +
+- **Security fix (2026-08-29, same cycle it was introduced): `/api/send` and
+  `/api/messages` were unauthenticated** — anyone reaching the server could
+  have sent messages on the business's real accounts or read every received
+  message. Added a fail-closed `requireApiKey` middleware (`INTERNAL_API_KEY`
+  bearer token; unset means 501, never silently open) before this was ever
+  committed as "done." Verified with both new tests and a real running
+  process hit with `curl` (no auth → 401, wrong key → 401, correct key → 200).
+- 63 tests passing via vitest (`npm test`) — connector-layer + UI-wiring +
   server tests, all added across this steward run.
 - Known lower-confidence area: Facebook/Instagram's webhook GET-handshake and
   signature-verification mechanism was *inferred* to be Meta's shared,
