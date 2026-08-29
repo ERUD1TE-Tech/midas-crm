@@ -82,8 +82,18 @@ Verified by reading `src/` and running the dev server:
   bearer token; unset means 501, never silently open) before this was ever
   committed as "done." Verified with both new tests and a real running
   process hit with `curl` (no auth → 401, wrong key → 401, correct key → 200).
-- 63 tests passing via vitest (`npm test`) — connector-layer + UI-wiring +
-  server tests, all added across this steward run.
+- 73 tests passing via vitest (`npm test`) — connector-layer + UI-wiring +
+  server + persistence tests, all added across this steward run.
+- **New (2026-08-29): demo state now survives a page reload.**
+  `src/persistence/localStorageStore.js` (defensive — never throws, even if
+  storage is blocked/full) + `MidasContext.jsx` hydrates from it on mount and
+  saves on every change. A "Reset demo" button in Settings clears it and
+  restores the seed data, for resetting between pitch runs. Verified: a real
+  full-page reload in the browser preserved a simulated WhatsApp message, not
+  just via unit test. The reset button's `window.confirm()` dialog couldn't
+  be click-through-verified live (auto-dismisses in this automated browser
+  environment) — the underlying `resetDemoData()` function itself is directly
+  unit-tested instead, which is the correct scope for that gap.
 - Known lower-confidence area: Facebook/Instagram's webhook GET-handshake and
   signature-verification mechanism was *inferred* to be Meta's shared,
   generic Graph API Webhooks mechanism (same as WhatsApp's, already verified)

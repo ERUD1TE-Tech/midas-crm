@@ -1,10 +1,11 @@
 // src/context/MidasContext.jsx — Global state for MIDAS Parts Connector CRM
-import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { customers as initialCustomers } from '../data/customers';
 import { enquiries as initialEnquiries } from '../data/enquiries';
 import { quotesData, ordersData, quoteTotal } from '../data/quotes';
 import { branches } from '../data/branches';
 import { getAdapter } from '../connectors/registry.js';
+import { loadDemoState, saveDemoState, clearDemoState } from '../persistence/localStorageStore.js';
 
 // Channels with a real (mock-for-now) connector adapter behind them, per
 // docs/CONNECTORS.md. Other channels (tiktok/webchat/counter) fall back to
@@ -31,18 +32,41 @@ function resolveChannelAddress(channel, enq, customer) {
 
 const MidasContext = createContext(null);
 
+// Loaded once at module scope, not per-render, so every MidasProvider mount
+// (there's only ever one in this app, but tests create several) starts from
+// the same hydration decision.
+const persisted = loadDemoState();
+
 export function MidasProvider({ children }) {
-  const [customers, setCustomers]   = useState(initialCustomers);
-  const [enquiries, setEnquiries]   = useState(initialEnquiries);
-  const [quotes, setQuotes]         = useState(quotesData);
-  const [orders, setOrders]         = useState(ordersData);
+  const [customers, setCustomers]   = useState(persisted?.customers ?? initialCustomers);
+  const [enquiries, setEnquiries]   = useState(persisted?.enquiries ?? initialEnquiries);
+  const [quotes, setQuotes]         = useState(persisted?.quotes ?? quotesData);
+  const [orders, setOrders]         = useState(persisted?.orders ?? ordersData);
   const [activeBranch, setActiveBranch] = useState('all'); // 'all' = HQ view
   const [toast, setToast]           = useState(null);
+
+  // Persist on every change, after the first render — a pitch demo should
+  // survive an accidental reload without needing an explicit "save" action.
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    if (isFirstRender.current) { isFirstRender.current = false; return; }
+    saveDemoState({ customers, enquiries, quotes, orders });
+  }, [customers, enquiries, quotes, orders]);
 
   const showToast = useCallback((message, type = 'info') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3500);
   }, []);
+
+  /** Wipes any saved demo progress and restores the original seed data — for resetting between pitches. */
+  const resetDemoData = useCallback(() => {
+    clearDemoState();
+    setCustomers(initialCustomers);
+    setEnquiries(initialEnquiries);
+    setQuotes(quotesData);
+    setOrders(ordersData);
+    showToast('Demo data reset to defaults', 'info');
+  }, [showToast]);
 
   // ─── Enquiries ───────────────────────────────────────────────
   const addEnquiry = useCallback((data) => {
@@ -228,7 +252,7 @@ export function MidasProvider({ children }) {
     <MidasContext.Provider value={{
       customers, enquiries, quotes, orders, branches,
       activeBranch, setActiveBranch, scope, kpis,
-      addEnquiry, moveEnquiry, replyEnquiry, assignEnquiry, markRead, simulateInboundMessage,
+      addEnquiry, moveEnquiry, replyEnquiry, assignEnquiry, markRead, simulateInboundMessage, resetDemoData,
       setConversationStatus, addNote,
       createQuote, convertQuoteToOrder, advanceOrder, setQuoteStatus,
       toast, showToast,

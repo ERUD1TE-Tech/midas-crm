@@ -66,9 +66,13 @@ paying customer — so success criteria are staged:
 
 - No issue tracker or task system installed in this environment — `PROJECT_TASKS.md`
   is the real backlog until/unless one is added (see that file's own header).
-- No backend: this is a static, client-only React build (Vite) with all state held in
-  `MidasContext.jsx` and reset on reload. Any "live" claims in the pitch materials
-  describe the target state, not the current build.
+- No backend for real provider connections yet (see `docs/CONNECTORS.md` — a
+  `server/` scaffold exists but isn't deployed anywhere): this is a static,
+  client-only React build (Vite). Demo state itself now persists across a
+  reload via `localStorage` (added 2026-08-29), with a "Reset demo" action for
+  starting fresh between pitches. Any "live" claims about real WhatsApp/email/
+  Facebook/Instagram connectivity in the pitch materials describe the target
+  state once real credentials are provisioned, not the current build.
 - Brand facts must trace to `MIDAS_DOSSIER.md` as the corrected/authoritative source,
   not `BRAND_RESEARCH.md` in isolation — the latter still shows an earlier, since-
   corrected brand-color reading (see `PROJECT_STATE.md` known defects).

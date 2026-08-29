@@ -1,6 +1,6 @@
 // src/pages/Settings.jsx — Channels, credentials & franchise preferences
 import React, { useState } from 'react';
-import { MessageSquare, Mail, Globe, Database, Percent, Bell, Shield } from 'lucide-react';
+import { MessageSquare, Mail, Globe, Database, Percent, Bell, Shield, RotateCcw } from 'lucide-react';
 import { useMidas } from '../context/MidasContext';
 import ChannelIcon from '../components/ChannelIcon';
 
@@ -15,7 +15,7 @@ const initialChannels = [
 ];
 
 export default function Settings() {
-  const { showToast } = useMidas();
+  const { showToast, resetDemoData } = useMidas();
   const [channels, setChannels] = useState(initialChannels);
   const [prefs, setPrefs] = useState({ autoAck: true, autoRoute: true, vatInclusive: true, backorderAlerts: true, dailyDigest: false });
 
@@ -90,6 +90,26 @@ export default function Settings() {
             <div className={`toggle ${prefs[r.k] ? 'on' : ''}`} onClick={() => togglePref(r.k)} />
           </div>
         ))}
+      </div>
+
+      {/* Demo data */}
+      <div className="settings-section">
+        <div className="settings-section-header">
+          <div style={{ width: 36, height: 36, borderRadius: 8, background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><RotateCcw size={17} color="var(--t3)" /></div>
+          <div>
+            <div className="settings-section-title">Demo Data</div>
+            <div className="settings-section-desc">Your changes are saved automatically so a reload won't lose them — reset here between demo runs</div>
+          </div>
+        </div>
+        <div className="settings-row">
+          <div>
+            <div className="settings-row-label">Reset to defaults</div>
+            <div className="settings-row-desc">Clears everything you've sent, replied to, or simulated and restores the original demo data</div>
+          </div>
+          <button className="btn btn-secondary btn-sm" onClick={() => { if (window.confirm('Reset all demo data to defaults? This clears anything you\'ve changed in this demo session.')) resetDemoData(); }}>
+            <RotateCcw size={13} /> Reset demo
+          </button>
+        </div>
       </div>
     </div>
   );

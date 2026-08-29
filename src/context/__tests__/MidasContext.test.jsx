@@ -2,17 +2,18 @@
 // simulate actions are actually wired through the tested connector adapters
 // (src/connectors/), not just calling isolated adapter code nobody uses.
 import React from 'react';
-import { describe, it, expect, beforeEach } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { renderHook, act, waitFor } from '@testing-library/react';
 import { MidasProvider, useMidas } from '../MidasContext.jsx';
 import { getAdapter, _resetRegistry } from '../../connectors/registry.js';
+import { loadDemoState } from '../../persistence/localStorageStore.js';
 
 function setup() {
   return renderHook(() => useMidas(), { wrapper: ({ children }) => <MidasProvider>{children}</MidasProvider> });
 }
 
 describe('MidasContext connector wiring', () => {
-  beforeEach(() => _resetRegistry());
+  beforeEach(() => { _resetRegistry(); localStorage.clear(); });
 
   it('replyEnquiry on a WhatsApp enquiry actually calls the WhatsApp adapter', async () => {
     const { result } = setup();
@@ -99,5 +100,63 @@ describe('MidasContext connector wiring', () => {
     const lastMsg = updated.thread[updated.thread.length - 1];
     expect(lastMsg.dir).toBe('inbound');
     expect(lastMsg.text).toBe('Do you have it in blue?');
+  });
+});
+
+describe('MidasContext demo-state persistence', () => {
+  beforeEach(() => { _resetRegistry(); localStorage.clear(); });
+
+  it('persists a state change to localStorage after the first render', async () => {
+    const { result } = setup();
+    expect(loadDemoState()).toBeNull(); // nothing saved yet on initial mount
+
+    act(() => {
+      result.current.simulateInboundMessage(
+        result.current.enquiries.find(e => e.channel === 'whatsapp').id,
+        'Persisted message',
+      );
+    });
+
+    await waitFor(() => expect(loadDemoState()).not.toBeNull());
+    const saved = loadDemoState();
+    expect(saved.enquiries.some(e => e.thread.some(m => m.text === 'Persisted message'))).toBe(true);
+  });
+
+  it('resetDemoData clears localStorage and restores the original enquiry count', async () => {
+    const { result } = setup();
+    const originalCount = result.current.enquiries.length;
+
+    act(() => {
+      result.current.addEnquiry({ customerName: 'Extra Walk-in' });
+    });
+    await waitFor(() => expect(loadDemoState()).not.toBeNull());
+    expect(result.current.enquiries.length).toBe(originalCount + 1);
+
+    act(() => { result.current.resetDemoData(); });
+
+    expect(result.current.enquiries.length).toBe(originalCount);
+    // clearDemoState() runs synchronously inside resetDemoData, but the
+    // persist-on-change effect then legitimately re-saves the (now-default)
+    // state on the next render — that's harmless, since it's byte-for-byte
+    // the same content the seed imports would produce on a fresh load.
+    await waitFor(() => expect(loadDemoState()?.enquiries.length).toBe(originalCount));
+  });
+
+  it('hydrates from a pre-existing localStorage value on a fresh module load', async () => {
+    localStorage.setItem('midas-connect-demo-state-v1', JSON.stringify({
+      customers: [], enquiries: [{ id: 'hydrated-enq', thread: [] }], quotes: [], orders: [],
+    }));
+
+    // MidasContext reads localStorage once at module scope, so a plain
+    // re-import (already cached by the test runner) wouldn't re-trigger
+    // hydration — reset the module registry to force a genuinely fresh load,
+    // the same way a real browser page reload would be a fresh module load.
+    vi.resetModules();
+    const fresh = await import('../MidasContext.jsx?hydration-test');
+    const { result } = renderHook(() => fresh.useMidas(), {
+      wrapper: ({ children }) => <fresh.MidasProvider>{children}</fresh.MidasProvider>,
+    });
+
+    expect(result.current.enquiries).toEqual([{ id: 'hydrated-enq', thread: [] }]);
   });
 });
