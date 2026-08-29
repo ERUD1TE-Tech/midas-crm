@@ -1,0 +1,89 @@
+{
+  "package": "claude-development-harness",
+  "purpose": "Implementation-ready documentation and starter configuration for a Claude Code development harness.",
+  "top_level": [
+    "CLAUDE.md",
+    "VISION.md",
+    "PROJECT_STATE.md",
+    "PROJECT_TASKS.md",
+    "DEFERRED_DECISIONS.md",
+    "STRATEGIC_PROPOSALS.md",
+    "LESSONS.md",
+    "README.md",
+    ".gitignore"
+  ],
+  "claude_agents": [
+    ".claude/agents/architecture-reviewer.md",
+    ".claude/agents/investigator.md",
+    ".claude/agents/reviewer.md",
+    ".claude/agents/security-reviewer.md",
+    ".claude/agents/verifier.md"
+  ],
+  "claude_rules": [
+    ".claude/rules/architecture.md",
+    ".claude/rules/autonomy.md",
+    ".claude/rules/communication.md",
+    ".claude/rules/frontend.md",
+    ".claude/rules/performance.md",
+    ".claude/rules/scope.md",
+    ".claude/rules/security.md",
+    ".claude/rules/testing.md"
+  ],
+  "claude_hooks": [
+    ".claude/hooks/deny-destructive-commands.js",
+    ".claude/hooks/deny-secret-files.js",
+    ".claude/hooks/session-bootstrap.js",
+    ".claude/hooks/steward-stop-continue.js"
+  ],
+  "claude_settings": [
+    ".claude/settings.json",
+    ".claude/state/steward-status.json"
+  ],
+  "claude_skills": [
+    ".claude/skills/autonomous-project-steward/SKILL.md",
+    ".claude/skills/chat-bridge-listen-then-steward/SKILL.md",
+    ".claude/skills/context-audit/SKILL.md",
+    ".claude/skills/graft-query/SKILL.md",
+    ".claude/skills/harness-audit/SKILL.md",
+    ".claude/skills/implement/SKILL.md",
+    ".claude/skills/investigate/SKILL.md",
+    ".claude/skills/meta-integration/SKILL.md",
+    ".claude/skills/model-route/SKILL.md",
+    ".claude/skills/pixelbrowse/SKILL.md",
+    ".claude/skills/project-visionary/SKILL.md",
+    ".claude/skills/review/SKILL.md",
+    ".claude/skills/security-review/SKILL.md",
+    ".claude/skills/verify/SKILL.md",
+    ".claude/skills/consult-second-brain/SKILL.md"
+  ],
+  "claude_skills_frontend_design": [
+    ".claude/skills/awwwards/ (SKILL.md + reference/)",
+    ".claude/skills/creative-coding/ (SKILL.md + references/)",
+    ".claude/skills/design-system/ (SKILL.md + references/)",
+    ".claude/skills/frontend-design-audit/ (SKILL.md + LICENSE)",
+    ".claude/skills/frontend-god-mode/ (SKILL.md + references/)",
+    ".claude/skills/ui-designer/ (SKILL.md + references/ + LICENSE_SOURCE)",
+    ".claude/skills/ux-designer/ (SKILL.md + references/)",
+    ".claude/skills/ux-research/ (SKILL.md + references/)"
+  ],
+  "docs": [
+    "docs/AGENT_ENGINEERING_STANDARD.md",
+    "docs/autonomous-project-steward.md",
+    "docs/claude-code-stack-final-report.md",
+    "docs/CLAUDE_CODE_HANDOFF.md",
+    "docs/EVALUATION_SYSTEM.md",
+    "docs/FAILURE_CLASSIFICATION.md",
+    "docs/HARNESS_ARCHITECTURE.md",
+    "docs/HOOK_ENGINEERING_STANDARD.md",
+    "docs/IMPLEMENTATION_ROADMAP.md",
+    "docs/SECURITY_AND_TRUST_MODEL.md",
+    "docs/SESSION_BOOTSTRAP.md",
+    "docs/SKILL_ENGINEERING_STANDARD.md",
+    "docs/TEMPLATE_DESIGN_VISION.md",
+    "docs/VERIFICATION_STANDARD.md"
+  ],
+  "evals": [
+    "evals/README.md"
+  ],
+  "note": "This file is a descriptive inventory, not read by any tooling. Keep it in sync when files are added/removed at the top level or in .claude/ — see README.md for the full narrative description of each path."
+}

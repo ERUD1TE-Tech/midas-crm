@@ -1,0 +1,172 @@
+// src/context/MidasContext.jsx — Global state for MIDAS Parts Connector CRM
+import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
+import { customers as initialCustomers } from '../data/customers';
+import { enquiries as initialEnquiries } from '../data/enquiries';
+import { quotesData, ordersData, quoteTotal } from '../data/quotes';
+import { branches } from '../data/branches';
+
+const MidasContext = createContext(null);
+
+export function MidasProvider({ children }) {
+  const [customers, setCustomers]   = useState(initialCustomers);
+  const [enquiries, setEnquiries]   = useState(initialEnquiries);
+  const [quotes, setQuotes]         = useState(quotesData);
+  const [orders, setOrders]         = useState(ordersData);
+  const [activeBranch, setActiveBranch] = useState('all'); // 'all' = HQ view
+  const [toast, setToast]           = useState(null);
+
+  const showToast = useCallback((message, type = 'info') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3500);
+  }, []);
+
+  // ─── Enquiries ───────────────────────────────────────────────
+  const addEnquiry = useCallback((data) => {
+    const n = enquiries.length + 1001;
+    const enq = {
+      id: `enq-${n}`, ref: `ENQ-${n}`,
+      customerId: data.customerId || null,
+      customerName: data.customerName || 'New Customer',
+      initials: (data.customerName || 'NC').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase(),
+      avatarColor: '#E4002B',
+      channel: data.channel || 'counter',
+      channelDetail: data.channelDetail || 'Manual entry',
+      branchId: data.branchId || 'br-mid',
+      assignedTo: data.assignedTo || null,
+      vehicle: data.vehicle || { make: '', model: '', year: '', reg: '' },
+      subject: data.subject || 'New parts enquiry',
+      stage: 'new', status: 'open', priority: data.priority || 'normal', unread: true,
+      estValue: data.estValue || 0,
+      receivedAt: new Date().toISOString(), lastActivity: new Date().toISOString(),
+      tags: data.tags || ['new'], notes: [],
+      thread: [{ at: 'Just now', dir: 'inbound', channel: data.channel || 'counter', text: data.message || data.subject || 'New enquiry logged.' }],
+    };
+    setEnquiries(prev => [enq, ...prev]);
+    showToast(`Enquiry ${enq.ref} logged for ${enq.customerName}`, 'success');
+    return enq;
+  }, [enquiries, showToast]);
+
+  const moveEnquiry = useCallback((id, stage) => {
+    setEnquiries(prev => prev.map(e => e.id === id
+      ? { ...e, stage, unread: false, lastActivity: new Date().toISOString(),
+          thread: [...e.thread, { at: 'Just now', dir: 'system', channel: 'system', text: `Stage updated → ${stage.toUpperCase()}` }] }
+      : e));
+    showToast(`Enquiry moved to ${stage}`, 'info');
+  }, [showToast]);
+
+  const replyEnquiry = useCallback((id, text, channel) => {
+    setEnquiries(prev => prev.map(e => e.id === id
+      ? { ...e, unread: false, lastActivity: new Date().toISOString(),
+          thread: [...e.thread, { at: 'Just now', dir: 'outbound', channel: channel || e.channel, text }] }
+      : e));
+    showToast('Reply sent', 'success');
+  }, [showToast]);
+
+  const assignEnquiry = useCallback((id, agent, branchId) => {
+    setEnquiries(prev => prev.map(e => e.id === id ? { ...e, assignedTo: agent, branchId: branchId || e.branchId, unread: false } : e));
+    showToast(`Routed to ${agent}`, 'success');
+  }, [showToast]);
+
+  const markRead = useCallback((id) => {
+    setEnquiries(prev => prev.map(e => e.id === id ? { ...e, unread: false } : e));
+  }, []);
+
+  // ─── Respond.io-style conversation lifecycle ─────────────────
+  const setConversationStatus = useCallback((id, status) => {
+    setEnquiries(prev => prev.map(e => e.id === id
+      ? { ...e, status, unread: false, lastActivity: new Date().toISOString(),
+          thread: [...e.thread, { at: 'Just now', dir: 'system', channel: 'system', text: status === 'closed' ? 'Conversation closed' : status === 'pending' ? 'Marked pending' : 'Conversation re-opened' }] }
+      : e));
+    showToast(status === 'closed' ? 'Conversation closed' : status === 'pending' ? 'Marked pending' : 'Conversation re-opened', status === 'closed' ? 'success' : 'info');
+  }, [showToast]);
+
+  const addNote = useCallback((id, text, author) => {
+    setEnquiries(prev => prev.map(e => e.id === id
+      ? { ...e, notes: [...(e.notes || []), { text, author: author || 'You', at: 'Just now' }] }
+      : e));
+    showToast('Note added', 'success');
+  }, [showToast]);
+
+  // ─── Quotes / Orders ─────────────────────────────────────────
+  const createQuote = useCallback((data) => {
+    const n = 2046 + quotes.length;
+    const q = {
+      id: `QUO-${n}`, enquiryId: data.enquiryId || null,
+      customerId: data.customerId, customerName: data.customerName,
+      branchId: data.branchId || 'br-mid', vehicle: data.vehicle || '', status: 'draft',
+      createdAt: new Date().toISOString(),
+      validUntil: new Date(Date.now() + 12096e5).toISOString().slice(0, 10),
+      lines: data.lines || [], vat: true,
+    };
+    setQuotes(prev => [q, ...prev]);
+    if (data.enquiryId) moveEnquiry(data.enquiryId, 'quoting');
+    showToast(`Quote ${q.id} created`, 'success');
+    return q;
+  }, [quotes, moveEnquiry, showToast]);
+
+  const convertQuoteToOrder = useCallback((quoteId) => {
+    const q = quotes.find(x => x.id === quoteId);
+    if (!q) return;
+    const { total } = quoteTotal(q);
+    const n = 5065 + orders.length;
+    const order = {
+      id: `ORD-${n}`, quoteId, customerId: q.customerId, customerName: q.customerName,
+      branchId: q.branchId, vehicle: q.vehicle, total,
+      status: 'confirmed', placedAt: new Date().toISOString(), fulfilment: 'collect',
+      lines: q.lines.reduce((s, l) => s + l.qty, 0), backorder: false,
+      eta: new Date(Date.now() + 864e5).toISOString().slice(0, 10),
+    };
+    setOrders(prev => [order, ...prev]);
+    setQuotes(prev => prev.map(x => x.id === quoteId ? { ...x, status: 'accepted' } : x));
+    if (q.enquiryId) moveEnquiry(q.enquiryId, 'won');
+    showToast(`${quoteId} converted → ${order.id}`, 'success');
+    return order;
+  }, [quotes, orders, moveEnquiry, showToast]);
+
+  const advanceOrder = useCallback((orderId) => {
+    const flow = ['confirmed', 'allocated', 'picking', 'delivered'];
+    setOrders(prev => prev.map(o => {
+      if (o.id !== orderId) return o;
+      const idx = flow.indexOf(o.status);
+      const next = flow[Math.min(idx + 1, flow.length - 1)];
+      return { ...o, status: next };
+    }));
+    showToast('Order status advanced', 'info');
+  }, [showToast]);
+
+  const setQuoteStatus = useCallback((quoteId, status) => {
+    setQuotes(prev => prev.map(q => q.id === quoteId ? { ...q, status } : q));
+    showToast(`Quote ${quoteId} → ${status}`, 'info');
+  }, [showToast]);
+
+  // ─── Branch scoping ──────────────────────────────────────────
+  const scope = useCallback((list) => activeBranch === 'all' ? list : list.filter(x => x.branchId === activeBranch), [activeBranch]);
+
+  const kpis = useMemo(() => {
+    const scoped = scope(enquiries);
+    const open = scoped.filter(e => ['new', 'quoting', 'quoted'].includes(e.stage));
+    const won = scoped.filter(e => e.stage === 'won');
+    const pipeline = open.reduce((s, e) => s + e.estValue, 0);
+    const convRate = scoped.length ? Math.round((won.length / scoped.length) * 100) : 0;
+    return { openCount: open.length, pipeline, convRate, unread: scoped.filter(e => e.unread).length };
+  }, [enquiries, scope]);
+
+  return (
+    <MidasContext.Provider value={{
+      customers, enquiries, quotes, orders, branches,
+      activeBranch, setActiveBranch, scope, kpis,
+      addEnquiry, moveEnquiry, replyEnquiry, assignEnquiry, markRead,
+      setConversationStatus, addNote,
+      createQuote, convertQuoteToOrder, advanceOrder, setQuoteStatus,
+      toast, showToast,
+    }}>
+      {children}
+    </MidasContext.Provider>
+  );
+}
+
+export function useMidas() {
+  const ctx = useContext(MidasContext);
+  if (!ctx) throw new Error('useMidas must be used inside MidasProvider');
+  return ctx;
+}

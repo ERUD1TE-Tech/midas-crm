@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/credentials.json)",
+      "Read(**/*.pem)",
+      "Read(**/id_rsa)",
+      "Read(**/id_rsa.*)",
+      "Read(**/id_ed25519)",
+      "Read(**/id_ed25519.*)",
+      "Read(**/*.pfx)",
+      "Read(**/*.p12)",
+      "Read(**/secrets.json)",
+      "Read(**/secrets.yaml)",
+      "Read(**/secrets.yml)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)",
+      "Edit(**/credentials.json)",
+      "Edit(**/*.pem)",
+      "Edit(**/id_rsa)",
+      "Edit(**/id_rsa.*)",
+      "Edit(**/id_ed25519)",
+      "Edit(**/id_ed25519.*)",
+      "Edit(**/*.pfx)",
+      "Edit(**/*.p12)",
+      "Edit(**/secrets.json)",
+      "Edit(**/secrets.yaml)",
+      "Edit(**/secrets.yml)",
+      "Bash(rm -rf*)",
+      "Bash(rm -fr*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push --no-verify*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean -f*)",
+      "Bash(git branch -D*)",
+      "PowerShell(Remove-Item -Recurse -Force*)",
+      "PowerShell(git push --force*)",
+      "PowerShell(git push -f*)",
+      "PowerShell(git push --no-verify*)",
+      "PowerShell(git reset --hard*)",
+      "PowerShell(git clean -f*)",
+      "PowerShell(git branch -D*)"
+    ],
+    "ask": [
+      "Bash(git push*)",
+      "PowerShell(git push*)",
+      "Bash(git reset*)",
+      "PowerShell(git reset*)",
+      "Bash(npm publish*)",
+      "Bash(npm deploy*)",
+      "Bash(*deploy*)",
+      "PowerShell(*deploy*)",
+      "Bash(*migrate*)",
+      "PowerShell(*migrate*)",
+      "Bash(curl -X POST*)",
+      "Bash(curl -X PUT*)",
+      "Bash(curl -X DELETE*)",
+      "PowerShell(Invoke-RestMethod*-Method*Post*)",
+      "PowerShell(Invoke-RestMethod*-Method*Delete*)"
+    ]
+  },
+  "sandbox": {
+    "credentials": {
+      "files": [
+        { "path": ".env", "mode": "deny" },
+        { "path": ".env.local", "mode": "deny" },
+        { "path": "credentials.json", "mode": "deny" }
+      ]
+    }
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 5,
+            "statusMessage": "Grounding session in project state...",
+            "command": "node .claude/hooks/session-bootstrap.js"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Read|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 5,
+            "statusMessage": "Checking file path against secret-file guardrail...",
+            "command": "node .claude/hooks/deny-secret-files.js"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 5,
+            "statusMessage": "Checking command against destructive-command guardrail...",
+            "command": "node .claude/hooks/deny-destructive-commands.js"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "statusMessage": "Checking autonomous-project-steward continuation state...",
+            "command": "node .claude/hooks/steward-stop-continue.js"
+          }
+        ]
+      }
+    ]
+  }
+}

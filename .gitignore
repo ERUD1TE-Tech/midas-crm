@@ -1,0 +1,17 @@
+# Local permission/settings overrides — personal, not for the template/team config.
+.claude/settings.local.json
+
+# Steward runtime bookkeeping — regenerates per-session, not meaningful history.
+.claude/state/steward-status.json
+
+# Scratch/test artifacts from guardrail testing.
+scratch-guardrail-test/
+scratch-test/
+
+# OS noise.
+.DS_Store
+Thumbs.db
+
+# Node / build output — regenerated via `npm install` / `npm run build`.
+node_modules/
+dist/

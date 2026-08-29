@@ -1,0 +1,227 @@
+<title>MIDAS Connect — one inbox for Midas Bredasdorp</title>
+<style>
+  :root{
+    --ink:#100E0B; --panel:#1C1813; --panel-2:#241F18; --line:rgba(247,241,232,.10);
+    --paper:#F7F1E8; --paper-2:#A79E90; --paper-3:#6E675C;
+    --orange:#F5631E; --ember:#FF8A4C; --orange-faint:rgba(245,99,30,.13);
+    --green:#5FB87E;
+    --wa:#25D366; --fb:#1877F2; --ig:#E1306C; --tk:#FF8A4C;
+    --maxw:1000px;
+    --sans:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--ink);color:var(--paper);font-family:var(--sans);line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 26px}
+  h1,h2,h3{font-weight:900;letter-spacing:-.025em;line-height:1.06;text-wrap:balance}
+  .sk{font-style:italic;color:var(--orange)}
+  em{font-style:italic}
+
+  .bars{display:inline-flex;gap:3px;vertical-align:middle}
+  .bars i{width:6px;height:17px;display:block;transform:skewX(-16deg);border-radius:1px;background:var(--orange)}
+  .bars i:nth-child(1){background:#2b241b} .bars i:nth-child(2){opacity:.85} .bars i:nth-child(3){opacity:.6}
+  .eyebrow{display:flex;align-items:center;gap:11px;font-size:11.5px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--paper-2)}
+
+  .top{border-top:4px solid var(--orange);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;background:rgba(16,14,11,.9);backdrop-filter:blur(12px)}
+  .top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:900;font-size:19px;letter-spacing:-.02em}
+  .brand .c{color:var(--orange);font-style:italic}
+  .top .for{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-3);font-weight:800}
+
+  .hero{position:relative;padding:80px 0 60px;overflow:hidden}
+  .hero::before{content:"";position:absolute;inset:0;background:radial-gradient(110% 70% at 88% -10%,rgba(245,99,30,.14),transparent 55%);pointer-events:none}
+  .hero .eyebrow{margin-bottom:22px}
+  .hero h1{font-size:clamp(34px,5.6vw,60px)}
+  .hero .lede{margin-top:22px;max-width:56ch;font-size:clamp(16px,1.9vw,19px);color:var(--paper-2)}
+  .hero .lede b{color:var(--paper);font-weight:700}
+  .chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:26px}
+  .chip{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:var(--r-full,999px);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--paper)}
+  .chip .d{width:15px;height:15px;font-size:13px}
+  .cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:8px;font-weight:800;font-size:14.5px;text-decoration:none;border:1px solid transparent;transition:.2s}
+  .btn-primary{background:linear-gradient(135deg,var(--orange),var(--ember));color:#fff;box-shadow:0 6px 22px rgba(245,99,30,.32)}
+  .btn-primary:hover{transform:translateY(-2px)}
+  .btn-ghost{border-color:var(--line);color:var(--paper)}
+  .btn-ghost:hover{border-color:var(--orange);color:var(--ember)}
+
+  section{padding:58px 0;border-top:1px solid var(--line)}
+  .sec-head{max-width:62ch;margin-bottom:34px}
+  .sec-head h2{font-size:clamp(25px,3.4vw,38px);margin-top:14px}
+  .sec-head p{margin-top:14px;color:var(--paper-2);font-size:16px}
+
+  /* the six places */
+  .day{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .day-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .day-card{border:1px solid var(--line);border-radius:12px;padding:20px 22px;background:var(--panel-2);display:flex;gap:14px}
+  .day-card .ic{font-size:22px;flex-shrink:0}
+  .day-card h4{font-size:15px;color:var(--paper)}
+  .day-card p{margin-top:5px;font-size:13.5px;color:var(--paper-2)}
+
+  /* what it does */
+  .feat{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .card{border:1px solid var(--line);border-radius:12px;padding:22px;background:var(--panel);transition:.2s}
+  .card:hover{border-color:rgba(245,99,30,.4);background:var(--panel-2)}
+  .card .ic{width:40px;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--orange-faint);font-size:19px;margin-bottom:14px}
+  .card h3{font-size:16.5px} .card p{margin-top:8px;font-size:13.5px;color:var(--paper-2)}
+
+  /* three steps */
+  .flow{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .flow .s{padding:26px 24px;border-right:1px solid var(--line);background:var(--panel)}
+  .flow .s:last-child{border-right:none}
+  .flow .n{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--orange)}
+  .flow h4{margin-top:11px;font-size:19px}
+  .flow p{margin-top:8px;font-size:13.5px;color:var(--paper-2)}
+
+  /* built around your store */
+  .built{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .built ul{list-style:none;display:flex;flex-direction:column;gap:13px;margin-top:6px}
+  .built li{display:flex;gap:12px;font-size:15px;color:var(--paper)}
+  .built li .dot{flex:0 0 auto;width:22px;height:22px;border-radius:6px;background:var(--orange-faint);color:var(--orange);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px}
+  .built li b{color:var(--ember);font-weight:800}
+  .built-grid{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center}
+  .storecard{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel-2)}
+  .storecard .bar{height:5px;background:linear-gradient(90deg,var(--orange),var(--ember))}
+  .storecard .b{padding:22px}
+  .kv{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line);font-size:13.5px}
+  .kv:first-of-type{border-top:none}.kv span{color:var(--paper-2)}.kv b{color:var(--paper);font-weight:700;text-align:right}
+
+  /* we set it up */
+  .setup .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:6px}
+  .setup .st{border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--panel-2)}
+  .setup .st .n{width:30px;height:30px;border-radius:8px;background:var(--orange-faint);color:var(--orange);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;margin-bottom:13px}
+  .setup .st h4{font-size:15px} .setup .st p{margin-top:6px;font-size:13px;color:var(--paper-2)}
+  .setup .foot{margin-top:22px;font-size:15px;color:var(--paper)}
+  .setup .foot b{color:var(--ember)}
+
+  .close{text-align:center;padding:78px 0}
+  .close h2{font-size:clamp(28px,4.6vw,48px)}
+  .close p{margin:16px auto 0;max-width:52ch;color:var(--paper-2);font-size:17px}
+  footer{border-top:1px solid var(--line);padding:30px 0;color:var(--paper-3);font-size:12.5px}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+  footer .love{font-style:italic;color:var(--orange)}
+
+  @media (max-width:820px){
+    .feat{grid-template-columns:1fr}
+    .flow{grid-template-columns:1fr}.flow .s{border-right:none;border-bottom:1px solid var(--line)}
+    .day-grid{grid-template-columns:1fr}
+    .built-grid{grid-template-columns:1fr}
+    .setup .steps{grid-template-columns:1fr 1fr}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
+  a:focus-visible,.btn:focus-visible{outline:2px solid var(--ember);outline-offset:3px}
+</style>
+
+<div class="top"><div class="wrap">
+  <div class="brand"><span class="bars"><i></i><i></i><i></i></span> MIDAS<span class="c">&nbsp;Connect</span></div>
+  <div class="for">For Midas Bredasdorp</div>
+</div></div>
+
+<header class="hero"><div class="wrap">
+  <div class="eyebrow"><span class="bars"><i></i><i></i><i></i></span> One inbox · prepared for Midas Bredasdorp</div>
+  <h1>Every customer message, in <span class="sk">one place.</span></h1>
+  <p class="lede">Your customers reach you on WhatsApp, Facebook, Instagram, TikTok, email and your website. <b>MIDAS Connect puts all of it in one inbox</b> — so whoever's on the counter sees every message, answers it, and moves on. We connect your channels and hand it over ready to use.</p>
+  <div class="chips">
+    <span class="chip"><span class="d">💬</span> WhatsApp</span>
+    <span class="chip"><span class="d">📘</span> Facebook</span>
+    <span class="chip"><span class="d">📸</span> Instagram</span>
+    <span class="chip"><span class="d">🎵</span> TikTok</span>
+    <span class="chip"><span class="d">✉️</span> Email</span>
+    <span class="chip"><span class="d">🌐</span> Website chat</span>
+  </div>
+  <div class="cta-row">
+    <a class="btn btn-primary" href="#how">See how it works &rsaquo;</a>
+    <a class="btn btn-ghost" href="#setup">What we set up &rsaquo;</a>
+  </div>
+</div></header>
+
+<!-- THE SIX PLACES -->
+<section class="day"><div class="wrap">
+  <div class="eyebrow"><span class="bars"><i></i><i></i><i></i></span> Right now</div>
+  <div class="sec-head"><h2>Your customers message you in <span class="sk">six different places.</span></h2>
+    <p>Each one lives in its own app, on its own phone. MIDAS Connect brings them together.</p></div>
+  <div class="day-grid">
+    <div class="day-card"><span class="ic">📱</span><div><h4>Messages spread across apps</h4><p>WhatsApp on one phone, the Facebook page on another, Instagram and TikTok DMs somewhere else. Six inboxes to check.</p></div></div>
+    <div class="day-card"><span class="ic">🌙</span><div><h4>Questions after closing</h4><p>Someone asks at 19:00 whether you have a battery in stock. There's no way to answer until the morning.</p></div></div>
+    <div class="day-card"><span class="ic">👥</span><div><h4>More than one person replying</h4><p>When a few people help out, there's no shared view of who answered which customer.</p></div></div>
+    <div class="day-card"><span class="ic">🔁</span><div><h4>No record of past chats</h4><p>A regular messages again and you're starting cold — no history, no note of their vehicle.</p></div></div>
+  </div>
+</div></section>
+
+<!-- HOW / THREE STEPS -->
+<section id="how"><div class="wrap">
+  <div class="eyebrow"><span class="bars"><i></i><i></i><i></i></span> How it works</div>
+  <div class="sec-head"><h2>One inbox. Faster replies. <span class="sk">Nothing missed.</span></h2></div>
+  <div class="flow">
+    <div class="s"><div class="n">1 · Everything arrives</div><h4>One inbox for every channel</h4><p>WhatsApp, Facebook, Instagram, TikTok, email and website chat all land in one list. No second phone to check.</p></div>
+    <div class="s"><div class="n">2 · Answer it</div><h4>Saved and after-hours replies</h4><p>Tap a saved reply for prices, stock or directions. After closing, an automatic reply tells the customer when you'll get back to them.</p></div>
+    <div class="s"><div class="n">3 · Keep the record</div><h4>Every customer on file</h4><p>Each contact keeps their chat history and their vehicle. You can also message your customer list about a special.</p></div>
+  </div>
+</div></section>
+
+<!-- WHAT IT DOES -->
+<section><div class="wrap">
+  <div class="eyebrow"><span class="bars"><i></i><i></i><i></i></span> What's inside</div>
+  <div class="sec-head"><h2>Made for a parts counter.</h2></div>
+  <div class="feat">
+    <div class="card"><div class="ic">📥</div><h3>One inbox</h3><p>Read and answer every WhatsApp, Facebook, Instagram and TikTok message from one screen, with who's handling each chat.</p></div>
+    <div class="card"><div class="ic">⚡</div><h3>Saved &amp; auto replies</h3><p>Set answers for common questions, plus an after-hours reply so no message goes unanswered overnight.</p></div>
+    <div class="card"><div class="ic">👥</div><h3>Contacts &amp; vehicles</h3><p>Every customer's chat history and vehicle in one place, so a returning customer is easy to pick up.</p></div>
+    <div class="card"><div class="ic">📣</div><h3>Broadcasts</h3><p>Message your customer list about a special and see who opened and replied. Replies come back to your inbox.</p></div>
+    <div class="card"><div class="ic">🔩</div><h3>Parts quotes</h3><p>Look up a part and send a branded quote inside the conversation, with real Midas stock and pricing.</p></div>
+    <div class="card"><div class="ic">📊</div><h3>Reports</h3><p>See how fast you're replying, which channels are busiest, and how customers rate you.</p></div>
+  </div>
+</div></section>
+
+<!-- BUILT AROUND YOUR STORE -->
+<section class="built"><div class="wrap">
+  <div class="eyebrow"><span class="bars"><i></i><i></i><i></i></span> Set up for your store</div>
+  <div class="built-grid">
+    <div>
+      <h2 style="font-size:clamp(24px,3.2vw,36px)">Set up the way <span class="sk">Midas Bredasdorp</span> works.</h2>
+      <ul>
+        <li><span class="dot">✓</span><span>Your channels: WhatsApp, your Facebook page, and <b>@powerrushtradingmidas</b> on Instagram and TikTok.</span></li>
+        <li><span class="dot">✓</span><span>Your hours: after-hours replies match <b>Mon–Fri 07:30–17:30, Sat 08:00–13:00</b>.</span></li>
+        <li><span class="dot">✓</span><span>Your team: chats assigned to whoever's on the counter that day.</span></li>
+        <li><span class="dot">✓</span><span>Your parts: real Midas stock and pricing for quotes, in the Midas look.</span></li>
+      </ul>
+    </div>
+    <div class="storecard">
+      <div class="bar"></div>
+      <div class="b">
+        <div class="eyebrow" style="font-size:10.5px">Your store profile</div>
+        <div class="kv"><span>Store</span><b>Midas Bredasdorp</b></div>
+        <div class="kv"><span>Trading as</span><b>Power Rush Trading</b></div>
+        <div class="kv"><span>Since</span><b>2008</b></div>
+        <div class="kv"><span>Socials</span><b>@powerrushtradingmidas</b></div>
+        <div class="kv"><span>Channels ready</span><b style="color:var(--green)">6 connected</b></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<!-- WE SET IT UP -->
+<section id="setup" class="setup"><div class="wrap">
+  <div class="eyebrow"><span class="bars"><i></i><i></i><i></i></span> Ready to use</div>
+  <div class="sec-head"><h2>We set it up. You just <span class="sk">start replying.</span></h2>
+    <p>There's nothing to build or configure on your side. We do the setup and hand you a working inbox.</p></div>
+  <div class="steps">
+    <div class="st"><div class="n">1</div><h4>We connect your channels</h4><p>WhatsApp, Facebook, Instagram, TikTok, email and website chat, all linked to one inbox.</p></div>
+    <div class="st"><div class="n">2</div><h4>We load your details</h4><p>Your hours, your team, your Midas parts and pricing, set the way your store runs.</p></div>
+    <div class="st"><div class="n">3</div><h4>We show your team</h4><p>A short walkthrough at the counter, on the phones and on the PC. No manual needed.</p></div>
+    <div class="st"><div class="n">4</div><h4>You start replying</h4><p>Every message lands in one place from day one. That's the whole job.</p></div>
+  </div>
+  <div class="foot">It runs on the phones you already use and the counter PC. <b>Nothing to install, nothing to manage.</b></div>
+</div></section>
+
+<!-- CLOSE -->
+<section class="close"><div class="wrap">
+  <div class="eyebrow" style="justify-content:center"><span class="bars"><i></i><i></i><i></i></span> See it on your own channels</div>
+  <h2>One place for every <span class="sk">customer message.</span></h2>
+  <p>It's a working inbox, set up for Midas Bredasdorp and ready to show on any screen. Ten minutes and we'll walk you through it.</p>
+  <div class="cta-row" style="justify-content:center"><a class="btn btn-primary" href="#top">Book a demo &rsaquo;</a></div>
+</div></section>
+
+<footer><div class="wrap">
+  <div>MIDAS <b style="color:var(--orange)">Connect</b> · One inbox prepared for Midas Bredasdorp (Power Rush Trading)</div>
+  <div class="love">For the love of cars.</div>
+</div></footer>
