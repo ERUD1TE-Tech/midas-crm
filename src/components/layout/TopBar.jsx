@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Search, Bell, Plus, HelpCircle, Clock, X, Car } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useMidas } from '../../context/MidasContext';
+import { useAuth } from '../../auth/AuthContext';
 import { store, channelMeta } from '../../data/enquiries';
 import ChannelIcon from '../ChannelIcon';
 
@@ -24,6 +25,8 @@ export default function TopBar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { showToast, addEnquiry } = useMidas();
+  const { user, logout } = useAuth();
+  const initials = (user?.displayName || 'AN').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   const base = '/' + (location.pathname.split('/')[1] || '');
   const page = pageTitles[base] || pageTitles['/'];
 
@@ -75,7 +78,7 @@ export default function TopBar() {
           <span className="notif-dot" />
         </button>
         <button className="icon-btn" title="Search (⌘K)" onClick={() => window.dispatchEvent(new Event('open-command'))}><HelpCircle size={15} /></button>
-        <div className="avatar-btn" title="Anmari — Counter" onClick={() => showToast('Signed in as Anmari · Counter', 'info')}>AN</div>
+        <div className="avatar-btn" title={`${user?.displayName || 'Signed in'} — click to sign out`} onClick={logout}>{initials}</div>
       </div>
 
       {compose && (

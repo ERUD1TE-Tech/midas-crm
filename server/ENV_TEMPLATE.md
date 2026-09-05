@@ -46,4 +46,13 @@ INSTAGRAM_USER_ID=
 # for both products' webhook subscriptions).
 META_VERIFY_TOKEN=
 META_APP_SECRET=
+
+# Multi-tenant login (server/auth.js, server/routes/tenant.js) — see
+# docs/MULTI_TENANCY.md. Requires a running Postgres with server/db/schema.sql
+# + seed.sql + migrate.js applied (npm run db:migrate).
+DATABASE_URL=postgres://midas:midas@localhost:5432/midas_connect
+# REQUIRED for login to work at all — generate any long random string.
+# Never reuse this across environments; a leaked JWT_SECRET lets an
+# attacker forge a session for any user/branch.
+JWT_SECRET=
 ```

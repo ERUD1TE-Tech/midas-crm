@@ -82,8 +82,18 @@ Verified by reading `src/` and running the dev server:
   bearer token; unset means 501, never silently open) before this was ever
   committed as "done." Verified with both new tests and a real running
   process hit with `curl` (no auth → 401, wrong key → 401, correct key → 200).
-- 73 tests passing via vitest (`npm test`) — connector-layer + UI-wiring +
-  server + persistence tests, all added across this steward run.
+- **New (2026-09-05): Multi-tenant login, tenant = franchise branch.** Real
+  Postgres schema + Row-Level Security policies, bcrypt+JWT auth, a
+  branch-scoped `/api/enquiries` endpoint, and a frontend login screen +
+  route guard (`src/auth/`). See `docs/MULTI_TENANCY.md` for full design.
+  **Code-complete and unit/mock-tested, but NOT verified against a live
+  Postgres** — Docker Desktop crashes on launch on this machine (reproduced
+  twice; D3/T11 in DEFERRED_DECISIONS.md / PROJECT_TASKS.md). Only login +
+  one demo endpoint are live-wired; the rest of the app still runs on
+  `MidasContext`'s mock/localStorage data (T12).
+- 94 tests total (86 passing, 8 skipped — the real-Postgres RLS proof tests
+  in `server/__tests__/tenant.test.js`, correctly skipping rather than
+  falsely passing since no DB is reachable right now).
 - **New (2026-08-29): demo state now survives a page reload.**
   `src/persistence/localStorageStore.js` (defensive — never throws, even if
   storage is blocked/full) + `MidasContext.jsx` hydrates from it on mount and

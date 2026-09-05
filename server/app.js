@@ -14,6 +14,7 @@ import express from 'express';
 import multer from 'multer';
 import { getWhatsAppAdapter, getEmailAdapter, getFacebookAdapter, getInstagramAdapter } from './adapters.js';
 import { emailWebhookSecretFromEnv, internalApiKeyFromEnv } from './config.js';
+import { createTenantRouter } from './routes/tenant.js';
 
 /**
  * Protects /api/* (send + read-messages) — the only routes here with no
@@ -133,6 +134,12 @@ export function createApp() {
   // --- Demo/debug surface for received messages ------------------------
 
   app.get('/api/messages', requireApiKey, (req, res) => res.json(receivedMessages));
+
+  // --- Multi-tenant login + branch-scoped data (RLS-enforced) ----------
+  // Distinct namespace/auth model from the routes above: those use a
+  // single shared INTERNAL_API_KEY (one bot/integration credential);
+  // these use per-user JWT sessions (one login per human, one branch each).
+  app.use('/api', createTenantRouter());
 
   return app;
 }

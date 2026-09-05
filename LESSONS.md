@@ -126,3 +126,50 @@ test, as here, costs almost nothing and catches silent reintroduction) rather
 than trusting future editors to remember the constraint. Ties to CLAUDE.md §7
 (Verification) — "verified" should mean the actual scope of the claim was
 checked, not just the specific instance that was top of mind.
+
+## 2026-09-05 — Docker Desktop crashes on launch on this machine; don't retry blindly, check logs and stop after a genuine reproduction
+
+**What happened:** Building multi-tenant support needed a real Postgres to
+verify Row-Level Security actually enforces isolation (not just that the SQL
+was written correctly). Docker was chosen over a native install since the
+CLI was already present. `docker ps` failed with a named-pipe connection
+error; launching Docker Desktop and waiting did not resolve it. Checking
+`%LOCALAPPDATA%\Docker\log\host\monitor.log` revealed the real cause: the
+app was crashing with an unhandled "Docker Desktop encountered an unexpected
+error and needs to close" — not slow-starting. A clean process-kill-and-
+relaunch was tried once as a reasonable single retry; it crashed identically
+at the same point, confirming this is a reproducible local environment
+failure, not a timing fluke. Separately, `wsl -l -v` showed WSL2 had no
+installed distributions, which is very likely the actual root cause (Docker
+Desktop's WSL2 backend needs one) — `wsl --update` was run and helped move
+WSL itself forward, but didn't fix the crash on its own within a reasonable
+number of attempts.
+
+**Why it matters:** It would have been easy to either (a) keep blindly
+retrying `docker ps` in a loop hoping it would eventually come up, wasting
+turns with no new information, or (b) give up and silently skip
+verification without recording why. Neither is correct. The right move —
+actually taken here — was: reproduce twice to confirm it's a real failure
+not a timing issue, read the tool's own logs to find the actual error
+instead of guessing, try one plausible fix (`wsl --update`) once, and then
+stop and report the blocker honestly rather than either loop forever or
+fabricate a "verified" claim.
+
+**Fix applied:** None yet — this needs the user's own machine repaired
+(Docker Desktop reinstall/repair, or a system restart to let the WSL kernel
+update fully apply) or an alternative reachable Postgres. Logged as D3 in
+DEFERRED_DECISIONS.md and T11 in PROJECT_TASKS.md, both explicit that this
+blocks *verification*, not the underlying code, which is complete and ready
+to run the moment Postgres is reachable.
+
+**Generalized rule:** When a required local dependency (a database, a
+container runtime, any dev-environment service) fails to become available:
+(1) check the tool's own logs before assuming it's just slow — a crash
+disguised as a hang wastes far more time if mistaken for one; (2) reproduce
+at most twice with a genuinely different attempt each time (not the identical
+action hoping for a different result) before concluding it's a real,
+reproducible environment failure; (3) never let an environment blocker turn
+into a fabricated verification claim — log it plainly, mark the dependent
+work as unverified (not "done"), and hand the actual blocker back to the
+user rather than the vague symptom. This is CLAUDE.md §7's "Never manufacture
+verification" applied to infrastructure availability, not just test results.

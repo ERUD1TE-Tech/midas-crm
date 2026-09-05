@@ -6,6 +6,9 @@ import TopBar from './components/layout/TopBar';
 import ToastStack from './components/layout/ToastStack';
 import CommandPalette from './components/CommandPalette';
 import { MidasProvider } from './context/MidasContext';
+import { AuthProvider } from './auth/AuthContext';
+import RequireAuth from './auth/RequireAuth';
+import Login from './pages/Login';
 
 import Dashboard from './pages/Dashboard';
 import Inbox from './pages/Inbox';
@@ -17,7 +20,7 @@ import PartsFinder from './pages/PartsFinder';
 import Quotes from './pages/Quotes';
 import Settings from './pages/Settings';
 
-export default function App() {
+function AppShell() {
   return (
     <MidasProvider>
       <Sidebar />
@@ -45,5 +48,16 @@ export default function App() {
       <ToastStack />
       <CommandPalette />
     </MidasProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/*" element={<RequireAuth><AppShell /></RequireAuth>} />
+      </Routes>
+    </AuthProvider>
   );
 }
