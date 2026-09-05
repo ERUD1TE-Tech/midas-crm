@@ -505,6 +505,40 @@ tbody td { padding: 12px 18px; color: var(--t2); vertical-align: middle; }
 /* ══════ MISC ══════ */
 .divider { height: 1px; background: var(--b1); margin: 22px 0; }
 .spin { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ══════ LOGIN ══════ */
+/* Single centered column: brand mark + headline on top, the form directly
+   underneath, the whole stack centered both axes. Headings/copy/labels
+   shouldn't be click-selectable like body text on a document — only the
+   actual form fields should. */
+.login-shell {
+  width: 100%; min-height: 100vh; position: relative; z-index: 1;
+  display: flex; align-items: center; justify-content: center; padding: 40px 24px;
+  -webkit-user-select: none; user-select: none;
+}
+.login-shell input, .login-shell textarea { -webkit-user-select: text; user-select: text; }
+
+.login-stack { width: 100%; max-width: 400px; display: flex; flex-direction: column; align-items: center; text-align: center; transform: translateY(-32px); }
+.login-brand-logo { height: 40px; margin-bottom: 32px; }
+.login-brand-eyebrow {
+  display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.09em; color: var(--brand-soft);
+  background: var(--brand-faint); border: 1px solid var(--brand-border);
+  padding: 6px 12px; border-radius: var(--r-full); margin-bottom: 32px;
+}
+.login-brand-eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand-soft); animation: pulse-dot 2s ease infinite; }
+
+.login-form-wrap { width: 100%; text-align: left; opacity: 0; animation: fadeUp 0.5s var(--ease) 0.08s forwards; }
+.login-form-wrap .input-group { opacity: 0; animation: fadeUp 0.4s var(--ease) forwards; }
+.login-form-wrap .input-group:nth-of-type(1) { animation-delay: 0.16s; }
+.login-form-wrap .input-group:nth-of-type(2) { animation-delay: 0.22s; }
+.login-form-wrap .btn-primary { animation: fadeUp 0.4s var(--ease) 0.28s forwards; opacity: 0; height: 44px; font-size: 13.5px; }
+.login-form-error {
+  display: flex; align-items: center; gap: 8px; color: var(--danger-soft); font-size: 12.5px;
+  background: var(--danger-faint); border: 1px solid rgba(229,96,78,0.28); padding: 10px 12px;
+  border-radius: var(--r-md); margin-bottom: 18px;
+}
+.login-form-footer { margin-top: 28px; font-size: 12px; color: var(--t5); text-align: center; }
 .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 24px; color: var(--t4); text-align: center; gap: 13px; }
 .empty-icon { width: 66px; height: 66px; border-radius: var(--r-lg); background: var(--surface-2); border: 1px solid var(--b1); display: flex; align-items: center; justify-content: center; }
 .empty-state h4 { font-size: 15px; color: var(--t2); } .empty-state p { font-size: 13px; max-width: 300px; color: var(--t4); }

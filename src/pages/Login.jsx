@@ -4,7 +4,7 @@
 // account's branch_id, enforced by Postgres RLS. See docs/MULTI_TENANCY.md.
 import React, { useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { LogIn } from 'lucide-react';
+import { LogIn, Mail, Lock, AlertCircle } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 
 export default function Login() {
@@ -24,39 +24,41 @@ export default function Login() {
   };
 
   return (
-    <div style={{
-      minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-      background: 'var(--surface-0, #100F0E)', padding: 20,
-    }}>
-      <form onSubmit={submit} style={{
-        width: 360, background: 'var(--surface-1, #171614)', borderRadius: 14,
-        padding: 32, border: '1px solid var(--border, #2a2925)',
-      }}>
-        <img src="/brand/midas-logo-slogan.webp" alt="MIDAS" style={{ height: 40, marginBottom: 24 }} />
-        <h2 style={{ color: 'var(--t1, #fff)', fontSize: 20, marginBottom: 4 }}>Sign in</h2>
-        <p style={{ color: 'var(--t4, #999)', fontSize: 13, marginBottom: 24 }}>
-          One login for every branch — you'll see your own branch's dashboard.
-        </p>
+    <div className="login-shell">
+      <div className="login-stack">
+        <img src="/brand/midas-logo-slogan.webp" alt="MIDAS" className="login-brand-logo" />
 
-        <div className="input-group mb-16">
-          <label className="input-label">Email</label>
-          <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-            placeholder="staff@yourbranch.midasconnect.demo" autoFocus required />
-        </div>
-        <div className="input-group mb-16">
-          <label className="input-label">Password</label>
-          <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••" required />
-        </div>
+        <div className="login-brand-eyebrow"><span className="dot" /> Multi-branch platform</div>
 
-        {error && (
-          <div style={{ color: 'var(--danger, #EF4444)', fontSize: 12.5, marginBottom: 16 }}>{error}</div>
-        )}
+        <form onSubmit={submit} className="login-form-wrap">
+          <div className="input-group mb-16">
+            <label className="input-label">Email</label>
+            <div className="input-icon-wrap">
+              <Mail size={15} className="icon" />
+              <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                placeholder="staff@yourbranch.midasconnect.demo" autoFocus required />
+            </div>
+          </div>
+          <div className="input-group mb-20">
+            <label className="input-label">Password</label>
+            <div className="input-icon-wrap">
+              <Lock size={15} className="icon" />
+              <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••" required />
+            </div>
+          </div>
 
-        <button className="btn btn-primary" type="submit" disabled={loading} style={{ width: '100%', justifyContent: 'center' }}>
-          <LogIn size={14} /> {loading ? 'Signing in…' : 'Sign in'}
-        </button>
-      </form>
+          {error && (
+            <div className="login-form-error"><AlertCircle size={14} /> {error}</div>
+          )}
+
+          <button className="btn btn-primary" type="submit" disabled={loading} style={{ width: '100%', justifyContent: 'center' }}>
+            <LogIn size={14} /> {loading ? 'Signing in…' : 'Sign in'}
+          </button>
+
+          <div className="login-form-footer">For the love of cars — MIDAS Connect</div>
+        </form>
+      </div>
     </div>
   );
 }
