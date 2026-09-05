@@ -9,6 +9,17 @@ component design.
   `design-system`, `creative-coding`, `ux-research`, `frontend-design-audit`). Do
   not default to a plain, un-audited implementation when a real capability upgrade
   is sitting there unused.
+- **`scrollcraft`** (`nateherkai/scroll-craft`, MIT, real security-checked —
+  no telemetry, one disclosed/opt-in `kie.ai` call gated behind a
+  user-supplied key) — route here specifically for scroll-driven interactive
+  landing pages/sites ("scrollytelling", a site where scrolling plays a
+  video, an Apple-style landing page, "make it feel like an experience not a
+  document"). Distinct from `awwwards`/`frontend-god-mode`: it's a
+  scroll-timeline engine with real automated anti-genericism gates (contrast
+  checks, dead-scroll-region detection, and a fingerprint gate that blocks a
+  new build from re-skinning a prior one) — not a general design skill. Not
+  a fit for ordinary UI/component/dashboard work; those still route to the
+  skills above.
 - Extends past skills to the installed tooling itself: prefer a real animation
   library (e.g. GSAP, Motion) over hand-rolled CSS transitions when the work calls
   for genuine motion craft, a real scroll-behavior library for scroll effects, a
