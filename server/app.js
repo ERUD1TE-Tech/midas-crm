@@ -11,6 +11,7 @@
 // so swapping hosting later isn't a rewrite.
 
 import express from 'express';
+import cors from 'cors';
 import multer from 'multer';
 import { getWhatsAppAdapter, getEmailAdapter, getFacebookAdapter, getInstagramAdapter } from './adapters.js';
 import { emailWebhookSecretFromEnv, internalApiKeyFromEnv } from './config.js';
@@ -38,6 +39,14 @@ const upload = multer(); // parses multipart/form-data into req.body, no disk st
 
 export function createApp() {
   const app = express();
+
+  // The frontend (Vite dev server / a deployed static build) runs on a
+  // different origin than this API, so the browser needs an explicit CORS
+  // grant — without it, every fetch from the login screen is silently
+  // blocked before it reaches any route below. Scoped to a specific origin
+  // (not a wildcard) since /api/* carries bearer-token auth.
+  const corsOrigin = process.env.CORS_ORIGIN || 'http://localhost:5174';
+  app.use(cors({ origin: corsOrigin }));
 
   // In-memory inbox for received messages — this server has no database yet;
   // it exists to prove the webhook -> normalize -> "somewhere the frontend

@@ -27,6 +27,17 @@ describe('server/app (no adapters configured)', () => {
   beforeEach(() => { resetEnv(); _resetAdapters(); });
   afterEach(() => { resetEnv(); _resetAdapters(); });
 
+  it('sends CORS headers so the frontend origin can actually reach the API (regression: this was missing entirely until 2026-09-09, silently blocking every browser login)', async () => {
+    const res = await request(createApp()).get('/healthz').set('Origin', 'http://localhost:5174');
+    expect(res.headers['access-control-allow-origin']).toBe('http://localhost:5174');
+  });
+
+  it('does not reflect an arbitrary request origin — always the one fixed configured origin, so a browser on a different origin still rejects reading the response', async () => {
+    const res = await request(createApp()).get('/healthz').set('Origin', 'http://evil.example.com');
+    expect(res.headers['access-control-allow-origin']).toBe('http://localhost:5174');
+    expect(res.headers['access-control-allow-origin']).not.toBe('http://evil.example.com');
+  });
+
   it('reports all adapters unconfigured on /healthz', async () => {
     const res = await request(createApp()).get('/healthz');
     expect(res.status).toBe(200);

@@ -11,6 +11,11 @@ it comes from.
 ```
 PORT=8787
 
+# Origin the browser frontend is served from — required for the login
+# screen (or any browser fetch) to reach this API at all. Defaults to the
+# Vite dev server's own origin if unset.
+CORS_ORIGIN=http://localhost:5174
+
 # REQUIRED to use /api/send or /api/messages at all — without this they
 # return 501 (fails closed, not open). Generate any long random string.
 # Callers must send `Authorization: Bearer <this value>`.
