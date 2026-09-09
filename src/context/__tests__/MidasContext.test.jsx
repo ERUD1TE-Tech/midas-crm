@@ -5,11 +5,19 @@ import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { MidasProvider, useMidas } from '../MidasContext.jsx';
+import { AuthProvider } from '../../auth/AuthContext.jsx';
 import { getAdapter, _resetRegistry } from '../../connectors/registry.js';
 import { loadDemoState } from '../../persistence/localStorageStore.js';
 
+// MidasProvider now reads useAuth() internally (per-tenant scoping — see
+// LESSONS.md 2026-09-09), so it must be nested inside AuthProvider here the
+// same way App.jsx nests it in the real app. No session is logged in, so
+// activeBranch defaults to 'all' and every list stays unscoped, matching
+// this file's existing expectations.
 function setup() {
-  return renderHook(() => useMidas(), { wrapper: ({ children }) => <MidasProvider>{children}</MidasProvider> });
+  return renderHook(() => useMidas(), {
+    wrapper: ({ children }) => <AuthProvider><MidasProvider>{children}</MidasProvider></AuthProvider>,
+  });
 }
 
 describe('MidasContext connector wiring', () => {
@@ -152,9 +160,19 @@ describe('MidasContext demo-state persistence', () => {
     // hydration — reset the module registry to force a genuinely fresh load,
     // the same way a real browser page reload would be a fresh module load.
     vi.resetModules();
+    // MidasContext.jsx's own internal `import ... from '../auth/AuthContext.jsx'`
+    // (no query string) gets freshly re-evaluated by resetModules() too — so
+    // the wrapper here must import that *exact same unqueried specifier* to
+    // land in the same module-cache entry (and therefore the same
+    // React.createContext() instance) as the one MidasContext.jsx itself
+    // resolves internally. A query-suffixed re-import of AuthContext.jsx
+    // (e.g. '?hydration-test') is a *different* cache entry — a third,
+    // still-mismatched Context object — which is exactly the trap that made
+    // the first attempt at this fix still fail with the same error.
+    const freshAuth = await import('../../auth/AuthContext.jsx');
     const fresh = await import('../MidasContext.jsx?hydration-test');
     const { result } = renderHook(() => fresh.useMidas(), {
-      wrapper: ({ children }) => <fresh.MidasProvider>{children}</fresh.MidasProvider>,
+      wrapper: ({ children }) => <freshAuth.AuthProvider><fresh.MidasProvider>{children}</fresh.MidasProvider></freshAuth.AuthProvider>,
     });
 
     expect(result.current.enquiries).toEqual([{ id: 'hydrated-enq', thread: [] }]);

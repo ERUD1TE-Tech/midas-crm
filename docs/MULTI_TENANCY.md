@@ -125,7 +125,8 @@ tables.
 | Demo seed data (3 branches: Paarl, Bredasdorp, Midrand) | Real rows in Postgres |
 | RLS proof tests (`server/__tests__/tenant.test.js`) | **Verified 2026-09-09 against a live Postgres (Neon) — 8/8 passing**, including the unscoped-query proof. Two real bugs were found and fixed in the process — see LESSONS.md. |
 | Frontend login screen wired to this API | Built — see `src/pages/Login.jsx` |
-| Full app (Inbox, Quotes, etc.) migrated off mock data onto this API | **Not done** — the existing pages still run on `MidasContext`'s in-memory/localStorage mock data. Migrating each page is real, incremental follow-up work (logged in PROJECT_TASKS.md), not done in this pass so the existing verified demo isn't destabilized wiring in a partial live-data migration. |
+| The visible app (Dashboard, Inbox, Contacts, Quotes) shows genuinely different data per logged-in tenant | **Done 2026-09-09** — `MidasContext`'s mock enquiries/customers/quotes/orders are now retagged across the 3 real tenant branch ids and filtered by the real logged-in user's `branchId` (staff locked to their own; hq_admin sees the full rollup). This is a client-side mock-data partition, not a live database query — see the next row. |
+| The app's data queried live from the real Postgres database on every page (not just the one `/api/enquiries` demo endpoint) | **Not done** — still `MidasContext`'s (now tenant-partitioned) mock/localStorage data. A real live-API migration is bigger, separate follow-up work (PROJECT_TASKS.md T12), not done in this pass so the already-verified demo isn't destabilized wiring in a partial live-data migration. |
 
 ## Running it locally
 

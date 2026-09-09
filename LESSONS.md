@@ -238,6 +238,47 @@ DEFERRED_DECISIONS.md and T11 in PROJECT_TASKS.md, both explicit that this
 blocks *verification*, not the underlying code, which is complete and ready
 to run the moment Postgres is reachable.
 
+## 2026-09-09 — Browser console history accumulates across every restart in a session; a "reproduced" error can be stale noise, not a live bug
+
+**What happened:** While verifying the tenant-scoping fix, `read_console_messages`
+showed a cascade of `"useMidas must be used inside MidasProvider"` errors right
+after a login that had otherwise clearly succeeded (the page text showed the
+correct, real, tenant-scoped data). Restarting the dev server and reloading
+still showed the same errors, which looked like confirmation of a real,
+reproducible bug — until checking the *full* (not just the last-10) console
+history showed 294 accumulated messages spanning many `preview_start`/
+`preview_stop`/reload cycles from earlier in the same session, including
+`"server connection lost, polling for restart"` events exactly where the
+suspicious errors clustered. The errors were real — but from an *old* page
+instance whose dev-server connection died mid-render during an earlier
+restart, not from the current, working page. Opening a genuinely fresh tab
+(not reusing the one with polluted history) and reproducing from there showed
+zero errors, confirming the fix actually was correct.
+
+**Why it matters:** `read_console_messages` on a long-lived tab accumulates
+for the tab's entire lifetime, not per-navigation or per-reload. In a session
+that restarts a dev server or preview many times (an ordinary and healthy
+verification pattern), a single tab's console history becomes an unreliable
+signal for "does this reload have a bug" — a real error from restart #3 reads
+identically to a real error from restart #9's current state. Trusting it
+without checking recency/context would have led to declaring a real,
+already-shipped-correctly fix as broken, or chasing a phantom bug that only
+existed in a torn-down page.
+
+**Fix applied:** Opened a fresh tab (`tabs_create`) for the final verification
+pass instead of continuing to reuse the same tab across the whole debugging
+session, and confirmed zero console errors there — the actual, trustworthy
+signal.
+
+**Generalized rule:** When verifying a fix that follows several restart/reload
+cycles in the same browser tab, don't trust `read_console_messages` output at
+face value — check whether entries are recent/contextually relevant (e.g. sit
+near a `"server connection lost"` line, or reference an old timestamp/query
+string) before treating them as live evidence of a bug. For a genuinely clean
+verification read after multiple restarts, prefer a fresh tab over the
+long-lived one, the same way a real user wouldn't be staring at accumulated
+devtools history from three server restarts ago either.
+
 **Generalized rule:** When a required local dependency (a database, a
 container runtime, any dev-environment service) fails to become available:
 (1) check the tool's own logs before assuming it's just slow — a crash

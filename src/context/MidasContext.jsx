@@ -6,6 +6,7 @@ import { quotesData, ordersData, quoteTotal } from '../data/quotes';
 import { branches } from '../data/branches';
 import { getAdapter } from '../connectors/registry.js';
 import { loadDemoState, saveDemoState, clearDemoState } from '../persistence/localStorageStore.js';
+import { useAuth } from '../auth/AuthContext.jsx';
 
 // Channels with a real (mock-for-now) connector adapter behind them, per
 // docs/CONNECTORS.md. Other channels (tiktok/webchat/counter) fall back to
@@ -42,7 +43,15 @@ export function MidasProvider({ children }) {
   const [enquiries, setEnquiries]   = useState(persisted?.enquiries ?? initialEnquiries);
   const [quotes, setQuotes]         = useState(persisted?.quotes ?? quotesData);
   const [orders, setOrders]         = useState(persisted?.orders ?? ordersData);
-  const [activeBranch, setActiveBranch] = useState('all'); // 'all' = HQ view
+  const { user } = useAuth();
+  // A staff account is locked to their own real branch (per-tenant isolation
+  // — see docs/MULTI_TENANCY.md); only an hq_admin gets the "All" network
+  // rollup and the ability to switch which branch they're viewing. Found and
+  // fixed 2026-09-09: this used to default to 'all' regardless of who
+  // logged in, so every branch saw identical demo data.
+  const [hqSelectedBranch, setHqSelectedBranch] = useState('all');
+  const activeBranch = user?.role === 'staff' ? (user.branchId || 'all') : hqSelectedBranch;
+  const setActiveBranch = user?.role === 'staff' ? () => {} : setHqSelectedBranch;
   const [toast, setToast]           = useState(null);
 
   // Persist on every change, after the first render — a pitch demo should
@@ -79,7 +88,10 @@ export function MidasProvider({ children }) {
       avatarColor: '#E4002B',
       channel: data.channel || 'counter',
       channelDetail: data.channelDetail || 'Manual entry',
-      branchId: data.branchId || 'br-mid',
+      // Defaults to the creator's own real branch — not a hardcoded id —
+      // so it doesn't vanish from their own tenant-scoped view the instant
+      // it's created (found 2026-09-09 alongside the broader scoping fix).
+      branchId: data.branchId || (activeBranch !== 'all' ? activeBranch : 'br-paarl'),
       assignedTo: data.assignedTo || null,
       vehicle: data.vehicle || { make: '', model: '', year: '', reg: '' },
       subject: data.subject || 'New parts enquiry',
@@ -92,7 +104,7 @@ export function MidasProvider({ children }) {
     setEnquiries(prev => [enq, ...prev]);
     showToast(`Enquiry ${enq.ref} logged for ${enq.customerName}`, 'success');
     return enq;
-  }, [enquiries, showToast]);
+  }, [enquiries, showToast, activeBranch]);
 
   const moveEnquiry = useCallback((id, stage) => {
     setEnquiries(prev => prev.map(e => e.id === id
@@ -190,7 +202,10 @@ export function MidasProvider({ children }) {
     const q = {
       id: `QUO-${n}`, enquiryId: data.enquiryId || null,
       customerId: data.customerId, customerName: data.customerName,
-      branchId: data.branchId || 'br-mid', vehicle: data.vehicle || '', status: 'draft',
+      // Defaults to the creator's own real branch — not a hardcoded id —
+      // so it doesn't vanish from their own tenant-scoped view the instant
+      // it's created (found 2026-09-09 alongside the broader scoping fix).
+      branchId: data.branchId || (activeBranch !== 'all' ? activeBranch : 'br-paarl'), vehicle: data.vehicle || '', status: 'draft',
       createdAt: new Date().toISOString(),
       validUntil: new Date(Date.now() + 12096e5).toISOString().slice(0, 10),
       lines: data.lines || [], vat: true,
@@ -199,7 +214,7 @@ export function MidasProvider({ children }) {
     if (data.enquiryId) moveEnquiry(data.enquiryId, 'quoting');
     showToast(`Quote ${q.id} created`, 'success');
     return q;
-  }, [quotes, moveEnquiry, showToast]);
+  }, [quotes, moveEnquiry, showToast, activeBranch]);
 
   const convertQuoteToOrder = useCallback((quoteId) => {
     const q = quotes.find(x => x.id === quoteId);
@@ -253,9 +268,20 @@ export function MidasProvider({ children }) {
     return { openCount: open.length, pipeline, convRate, unread: scoped.filter(e => e.unread).length };
   }, [enquiries, scope]);
 
+  // Every page consumes these same keys (`enquiries`/`customers`/`quotes`/
+  // `orders`) from context, so scoping here — once — is what makes every
+  // consumer tenant-scoped with no per-page changes needed, instead of each
+  // page remembering to call scope() itself. Mutation callbacks above still
+  // close over the raw, unscoped state (setEnquiries etc.) so e.g. an
+  // hq_admin's write isn't accidentally constrained by a staff-only view.
+  const scopedEnquiries = useMemo(() => scope(enquiries), [enquiries, scope]);
+  const scopedCustomers = useMemo(() => scope(customers), [customers, scope]);
+  const scopedQuotes = useMemo(() => scope(quotes), [quotes, scope]);
+  const scopedOrders = useMemo(() => scope(orders), [orders, scope]);
+
   return (
     <MidasContext.Provider value={{
-      customers, enquiries, quotes, orders, branches,
+      customers: scopedCustomers, enquiries: scopedEnquiries, quotes: scopedQuotes, orders: scopedOrders, branches,
       activeBranch, setActiveBranch, scope, kpis,
       addEnquiry, moveEnquiry, replyEnquiry, assignEnquiry, markRead, simulateInboundMessage, resetDemoData,
       setConversationStatus, addNote,

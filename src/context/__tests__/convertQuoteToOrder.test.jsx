@@ -5,9 +5,17 @@ import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { MidasProvider, useMidas } from '../MidasContext.jsx';
+import { AuthProvider } from '../../auth/AuthContext.jsx';
 
+// MidasProvider now reads useAuth() internally (per-tenant scoping — see
+// LESSONS.md 2026-09-09), so it must be nested inside AuthProvider here the
+// same way App.jsx nests it in the real app. No session is logged in, so
+// activeBranch defaults to 'all' and every list stays unscoped, matching
+// this test's existing expectations.
 function setup() {
-  return renderHook(() => useMidas(), { wrapper: ({ children }) => <MidasProvider>{children}</MidasProvider> });
+  return renderHook(() => useMidas(), {
+    wrapper: ({ children }) => <AuthProvider><MidasProvider>{children}</MidasProvider></AuthProvider>,
+  });
 }
 
 describe('convertQuoteToOrder idempotency', () => {
