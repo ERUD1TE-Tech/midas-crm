@@ -2,8 +2,9 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Inbox, Clock, CheckCircle2, ArrowRight, MessageSquare, TrendingUp, TrendingDown } from 'lucide-react';
-import { channelMeta, store } from '../data/enquiries';
+import { channelMeta } from '../data/enquiries';
 import { useMidas } from '../context/MidasContext';
+import { useAuth } from '../auth/AuthContext';
 import ChannelIcon from '../components/ChannelIcon';
 
 // Tiny inline sparkline — deterministic per-tile 7-point trend
@@ -42,6 +43,8 @@ const channels = [
 export default function Dashboard() {
   const navigate = useNavigate();
   const { enquiries, showToast } = useMidas();
+  const { user, myBranch } = useAuth();
+  const greetingName = user?.role === 'hq_admin' ? 'MIDAS HQ' : (myBranch?.name || user?.displayName || 'there');
 
   const open = enquiries.filter(e => e.status === 'open');
   const pending = enquiries.filter(e => e.status === 'pending');
@@ -59,7 +62,7 @@ export default function Dashboard() {
     <div className="page">
       <div className="pane-hero">
         <div className="pane-hero-content">
-          <h3>Good morning, {store.name} 👋</h3>
+          <h3>Good morning, {greetingName} 👋</h3>
           <p>Every message from your customers — WhatsApp, Facebook, Instagram, TikTok, email and your website — lands right here. Reply from one place, and never let a sale slip through the cracks.</p>
           <p style={{ marginTop: 8, color: 'var(--brand-soft)', fontWeight: 700, fontStyle: 'italic' }}>For the love of cars.</p>
         </div>

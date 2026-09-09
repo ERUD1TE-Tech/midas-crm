@@ -2,11 +2,11 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useMidas } from '../../context/MidasContext';
+import { useAuth } from '../../auth/AuthContext';
 import {
   LayoutDashboard, Inbox, Users, Megaphone, Workflow, BarChart3,
   Search, FileText, Settings, MapPin
 } from 'lucide-react';
-import { store } from '../../data/enquiries';
 
 const navSections = [
   {
@@ -42,10 +42,16 @@ const navSections = [
 
 export default function Sidebar() {
   const { kpis, quotes } = useMidas();
+  const { user, myBranch } = useAuth();
   const badges = {
     open: kpis.openCount,
     openQuotes: quotes.filter(q => ['draft', 'sent'].includes(q.status)).length,
   };
+  // Real logged-in branch identity, not the mock demo store — see the
+  // 2026-09-09 fix in LESSONS.md (the sidebar was showing a hardcoded
+  // branch name unrelated to who actually logged in).
+  const branchName = user?.role === 'hq_admin' ? 'MIDAS HQ' : (myBranch?.name || 'Loading branch…');
+  const branchSub = user?.role === 'hq_admin' ? 'All branches' : (myBranch?.region || user?.email || '');
 
   return (
     <aside className="sidebar">
@@ -57,8 +63,8 @@ export default function Sidebar() {
       <div className="store-chip">
         <MapPin size={13} color="var(--brand-soft)" />
         <div>
-          <div className="store-chip-name">{store.name}</div>
-          <div className="store-chip-sub">{store.socials}</div>
+          <div className="store-chip-name">{branchName}</div>
+          <div className="store-chip-sub">{branchSub}</div>
         </div>
       </div>
 

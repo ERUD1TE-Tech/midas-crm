@@ -23,6 +23,11 @@ export function AuthProvider({ children }) {
   });
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+  // The real branch(es) for the logged-in user, from the database — not the
+  // mock demo `store` object in src/data/enquiries.js. Fetched once per
+  // session so the UI can show who's actually logged in and to which real
+  // branch, instead of a hardcoded name unrelated to the login.
+  const [branches, setBranches] = useState(null);
 
   useEffect(() => {
     try {
@@ -32,6 +37,16 @@ export function AuthProvider({ children }) {
       // Storage unavailable — session still works for this tab/session,
       // just won't survive a reload. Not worth surfacing as an error here.
     }
+  }, [session]);
+
+  useEffect(() => {
+    if (!session) { setBranches(null); return; }
+    let cancelled = false;
+    fetch(`${API_BASE}/api/branches/me`, { headers: { Authorization: `Bearer ${session.token}` } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => { if (!cancelled) setBranches(data); })
+      .catch(() => { if (!cancelled) setBranches(null); }); // non-fatal — UI falls back to a plain label
+    return () => { cancelled = true; };
   }, [session]);
 
   const login = useCallback(async (email, password) => {
@@ -69,8 +84,12 @@ export function AuthProvider({ children }) {
     });
   }, [session]);
 
+  // For staff, the one real branch they're scoped to. For hq_admin, null —
+  // there isn't a single branch, the UI should show a network-wide label.
+  const myBranch = branches?.role === 'staff' ? (branches.branches?.[0] ?? null) : null;
+
   return (
-    <AuthContext.Provider value={{ session, user: session?.user ?? null, login, logout, authFetch, error, loading }}>
+    <AuthContext.Provider value={{ session, user: session?.user ?? null, branches, myBranch, login, logout, authFetch, error, loading }}>
       {children}
     </AuthContext.Provider>
   );

@@ -70,6 +70,55 @@ describe('AuthContext', () => {
     expect(result.current.user.branchId).toBe('br-bredasdorp');
   });
 
+  it('fetches the real logged-in branch after login, exposed as myBranch — not the mock demo store (regression: 2026-09-09, the UI was showing a hardcoded branch name unrelated to who logged in)', async () => {
+    global.fetch = vi.fn((url) => {
+      if (String(url).includes('/api/auth/login')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ token: 'tok-1', user: { id: 'u1', displayName: 'Deon', role: 'staff', branchId: 'br-paarl' } }),
+        });
+      }
+      if (String(url).includes('/api/branches/me')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ role: 'staff', branches: [{ id: 'br-paarl', name: 'Midas Paarl', region: 'Western Cape' }] }),
+        });
+      }
+      return Promise.reject(new Error(`unexpected fetch: ${url}`));
+    });
+    const { result } = setup();
+
+    await act(async () => { await result.current.login('staff@paarl.midasconnect.demo', 'demo1234'); });
+    await waitFor(() => expect(result.current.myBranch).not.toBeNull());
+
+    expect(result.current.myBranch).toEqual({ id: 'br-paarl', name: 'Midas Paarl', region: 'Western Cape' });
+  });
+
+  it('exposes no myBranch for hq_admin (network-wide, not a single branch)', async () => {
+    global.fetch = vi.fn((url) => {
+      if (String(url).includes('/api/auth/login')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ token: 'tok-1', user: { id: 'u1', displayName: 'HQ Admin', role: 'hq_admin', branchId: null } }),
+        });
+      }
+      if (String(url).includes('/api/branches/me')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ role: 'hq_admin', branches: [{ id: 'br-paarl', name: 'Midas Paarl' }, { id: 'br-bredasdorp', name: 'Midas Bredasdorp' }] }),
+        });
+      }
+      return Promise.reject(new Error(`unexpected fetch: ${url}`));
+    });
+    const { result } = setup();
+
+    await act(async () => { await result.current.login('admin@hq.midasconnect.demo', 'demo1234'); });
+    await waitFor(() => expect(result.current.branches).not.toBeNull());
+
+    expect(result.current.myBranch).toBeNull();
+    expect(result.current.branches.branches).toHaveLength(2);
+  });
+
   it('authFetch attaches the bearer token to requests', async () => {
     localStorage.setItem('midas-connect-session-v1', JSON.stringify({
       token: 'tok-abc', user: { id: 'u1', displayName: 'X', role: 'staff', branchId: 'br-paarl' },
