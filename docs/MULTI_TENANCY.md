@@ -55,6 +55,37 @@ reuse it. `SET LOCAL` inside an explicit `BEGIN`/`COMMIT` is scoped to that
 one transaction only — this is the standard, correct pattern for
 per-request RLS context with a pooled connection, not an incidental detail.
 
+## The connecting role must not bypass RLS (a real bug, found 2026-09-09)
+
+`FORCE ROW LEVEL SECURITY` (in `schema.sql`) only closes the *table-owner*
+bypass loophole. It has **no effect** on a role carrying Postgres's separate
+`BYPASSRLS` attribute — a role with that attribute ignores RLS policies
+entirely, `FORCE` or not. This was discovered the first time the RLS proof
+tests (`server/__tests__/tenant.test.js`) ran against a real database (Neon):
+isolation failed completely, because **every role Neon provisions through its
+own management API carries `rolbypassrls = true` by default** — including
+the database owner role and any role created via Neon's "create role" API/MCP
+tool. `ALTER ROLE ... NOBYPASSRLS` on an already-provisioned Neon role is
+rejected outright ("permission denied to alter role").
+
+**The fix that actually works on Neon**: create a *new* role via plain SQL,
+setting the attribute at creation time — `CREATE ROLE midas_app LOGIN
+PASSWORD '...' NOBYPASSRLS` — then grant it only the specific privileges it
+needs (`SELECT`/`INSERT`/`UPDATE`/`DELETE` on `customers`/`enquiries`,
+`SELECT` on `branches`/`users`, `USAGE` on the schema). The application
+connects as this restricted role, never as the database owner.
+
+**Verify this for any Postgres provider, not just Neon** — before trusting
+RLS on a new environment:
+```sql
+SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user;
+```
+Both `rolsuper` and `rolbypassrls` must be `false` for the role the
+application actually connects as. See `LESSONS.md`'s 2026-09-09 entry for the
+full incident (this bug shipped alongside a second one — a test-harness bug
+that had been silently skipping the entire RLS proof suite on every run,
+which is *why* the RLS gap went unnoticed until now).
+
 ## Two-tier data-access boundary (deliberate, not an oversight)
 
 `branches` and `users` are **not** RLS-scoped the same way `customers` and
@@ -92,7 +123,7 @@ tables.
 | Auth (`server/auth.js`, bcrypt + JWT) | Real |
 | `/api/auth/login`, `/api/branches/me`, `/api/enquiries` | Real, RLS-enforced |
 | Demo seed data (3 branches: Paarl, Bredasdorp, Midrand) | Real rows in Postgres |
-| RLS proof tests (`server/__tests__/tenant.test.js`) | Real — including a test that runs an unscoped query with no WHERE clause and confirms Postgres still only returns one tenant's rows |
+| RLS proof tests (`server/__tests__/tenant.test.js`) | **Verified 2026-09-09 against a live Postgres (Neon) — 8/8 passing**, including the unscoped-query proof. Two real bugs were found and fixed in the process — see LESSONS.md. |
 | Frontend login screen wired to this API | Built — see `src/pages/Login.jsx` |
 | Full app (Inbox, Quotes, etc.) migrated off mock data onto this API | **Not done** — the existing pages still run on `MidasContext`'s in-memory/localStorage mock data. Migrating each page is real, incremental follow-up work (logged in PROJECT_TASKS.md), not done in this pass so the existing verified demo isn't destabilized wiring in a partial live-data migration. |
 

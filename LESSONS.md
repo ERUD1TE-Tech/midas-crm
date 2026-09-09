@@ -82,6 +82,82 @@ tool's own README was written" can still fail here purely because of which
 `"C:\Program Files\Python312\python.exe"`, rather than relying on `python`/
 `python3` resolving correctly.
 
+## 2026-09-09 — Two real bugs found only by actually running the RLS proof tests against a live database
+
+**What happened:** The multi-tenant RLS build (schema, roles, tests) was written
+and committed as "code-complete" while genuinely blocked on Docker for live
+verification (see the entry above). Once a real Postgres became reachable
+(Neon), the RLS proof tests were finally run for real — and immediately
+found two real, previously-unverified bugs:
+
+1. **Test-harness bug**: `describe.runIf(dbAvailable)` was gated on a variable
+   only ever set inside an async `beforeAll` — but `runIf`'s condition is
+   evaluated *synchronously at file-collection time*, before any `beforeAll`
+   hook has run. `dbAvailable` was therefore always still its initial `false`
+   when read, so the entire RLS test suite had been silently skipping itself
+   on every single run since it was written — including in this same session
+   before a live database existed. Fixed by moving the connectivity check to
+   module scope with a top-level `await`, which resolves before collection
+   reads it.
+2. **Real security bug, found only once the tests could actually run**: with
+   the harness bug fixed, the "unscoped query returns only one tenant's rows"
+   test immediately *failed* — RLS was not enforcing isolation. The cause:
+   Neon's database-owner role (and, it turned out, *every* role Neon
+   provisions through its own management API) carries `rolbypassrls = true`
+   by platform default. `FORCE ROW LEVEL SECURITY` on the tables only closes
+   the *table-owner* bypass loophole — it has no effect on a role with the
+   separate `BYPASSRLS` attribute, which is Postgres's actual "ignore RLS
+   entirely" flag. The application had been designed to assume RLS would
+   apply to whatever role held the credentials, without ever checking that
+   role's own `rolbypassrls` value.
+
+**Why it matters:** Both bugs are exactly the shape CLAUDE.md §7 warns about —
+"code-complete, tests exist" was never the same claim as "verified," and this
+project's own docs said so plainly (D3/T11) rather than rounding up. But it's
+worth naming precisely *why* the gap was real and not just theoretical: a
+test suite that always silently skips itself looks identical, in every CI
+summary, to a test suite that has nothing to test yet — there is no failure
+signal at all, just an absence that's easy to read as "not applicable right
+now" instead of "structurally broken." And a security control that was never
+actually exercised against a real adversarial case (an unscoped query) can
+look completely correct by inspection — the schema, the `FORCE` keyword, the
+`SET LOCAL` session-context plumbing were all individually well-reasoned —
+while still failing completely for a reason (the connecting role's own
+platform-level attribute) that lives entirely outside the code being
+reviewed.
+
+**Fix applied:**
+1. `describe.runIf` condition now computed via top-level `await`, not inside
+   `beforeAll` (`server/__tests__/tenant.test.js`).
+2. A dedicated, non-bypass application role (`midas_app_sql`) was created via
+   plain SQL `CREATE ROLE ... NOBYPASSRLS` (Neon's management-API role
+   creation cannot be given this attribute, and `ALTER ROLE ... NOBYPASSRLS`
+   on an already-provisioned Neon role is rejected outright — creating a
+   *new* role via raw SQL with the attribute set at creation time is the only
+   path that works on Neon). The application now connects as this restricted
+   role, with only the specific `SELECT`/`INSERT`/`UPDATE`/`DELETE` grants it
+   needs — never as the database owner role.
+3. Re-ran the full test suite against the fixed role: all 8 real RLS tests
+   pass, including the deliberately-unscoped-query proof.
+
+**Generalized rule:**
+- **A `runIf`/`skipIf` gate must be computed synchronously (or via top-level
+  `await`) at the same phase Vitest evaluates it — never inside a `beforeAll`.**
+  If a test file's own conditional-skip logic has never been seen to
+  actually *run* the gated tests, don't trust that "it's just skipping
+  because the dependency is unavailable" without checking whether it could
+  ever have run them at all.
+- **Never assume a database role has appropriately scoped RLS-relevant
+  attributes — check `rolbypassrls` (and `rolsuper`) directly, for the
+  specific role the application actually connects as, on the specific
+  provider being used.** Managed Postgres providers (confirmed here for
+  Neon) may grant elevated roles by default in ways that silently defeat an
+  otherwise-correct RLS design; this is provider policy, not something
+  visible from the schema. Building `FORCE ROW LEVEL SECURITY` into the
+  schema was necessary but not sufficient — it protects against the
+  table-owner bypass, a different and narrower loophole than `BYPASSRLS`.
+  See `docs/MULTI_TENANCY.md`'s updated role-provisioning section.
+
 **Generalized rule:** On this machine, when a Python-based shared Tool
 (`discord-bridge`, `scavenge-scout`'s `scout.py`, `skunkworks-freeinference`,
 etc.) needs to be invoked from a shell tool, use the full interpreter path

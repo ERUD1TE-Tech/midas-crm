@@ -6,25 +6,28 @@
 // if the database isn't reachable, so `npm test` stays green in
 // environments without Docker — but this file is the actual proof the RLS
 // design works, and should be run for real before trusting it.
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, afterAll } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app.js';
 import { getPool, withTenantContext, closePool } from '../db/pool.js';
 
 const DEMO_PASSWORD = 'demo1234';
 
-let dbAvailable = false;
+process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgres://midas:midas@localhost:5432/midas_connect';
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-secret-not-for-production';
 
-beforeAll(async () => {
-  process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgres://midas:midas@localhost:5432/midas_connect';
-  process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-secret-not-for-production';
-  try {
-    await getPool().query('SELECT 1');
-    dbAvailable = true;
-  } catch {
-    dbAvailable = false;
-  }
-});
+// describe.runIf() evaluates its condition synchronously at file-collection
+// time, before any beforeAll hook has run — so the connectivity check has to
+// happen here, via top-level await, not inside beforeAll (a beforeAll-set
+// value is always still its initial default when runIf reads it, a real bug
+// found and fixed 2026-09-09: dbAvailable was silently always `false`).
+let dbAvailable = false;
+try {
+  await getPool().query('SELECT 1');
+  dbAvailable = true;
+} catch {
+  dbAvailable = false;
+}
 
 afterAll(async () => { await closePool(); });
 
