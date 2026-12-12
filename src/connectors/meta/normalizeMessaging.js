@@ -20,12 +20,14 @@ export function normalizeMetaMessagingInbound(payload, channel) {
   for (const entry of payload?.entry || []) {
     for (const event of entry?.messaging || []) {
       if (!event.message?.text) continue; // skip delivery/read receipts, postbacks, etc. for now
+      if (event.message.is_echo) continue; // our own page's replies, echoed back
       out.push({
         id: `${channel}-${event.message.mid}`,
         providerMessageId: event.message.mid,
         channel,
         direction: 'in',
         contactExternalId: event.sender?.id,
+        accountId: entry.id,
         text: event.message.text,
         timestamp: new Date(event.timestamp).toISOString(),
         status: 'received',

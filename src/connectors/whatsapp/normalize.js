@@ -26,6 +26,8 @@ export function normalizeWhatsAppInbound(payload) {
           channel: 'whatsapp',
           direction: 'in',
           contactExternalId: msg.from,
+          contactName: value.contacts?.find((c) => c.wa_id === msg.from)?.profile?.name,
+          accountId: value.metadata?.phone_number_id,
           text: extractText(msg),
           timestamp: new Date(Number(msg.timestamp) * 1000).toISOString(),
           status: 'received',

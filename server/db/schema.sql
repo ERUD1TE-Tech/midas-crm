@@ -51,6 +51,34 @@ CREATE TABLE IF NOT EXISTS enquiries (
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Which receiving account belongs to which branch: WhatsApp phone_number_id,
+-- Facebook page id, Instagram account id, or inbound email address (lowercase).
+CREATE TABLE IF NOT EXISTS channel_accounts (
+  channel     TEXT NOT NULL,
+  account_id  TEXT NOT NULL,
+  branch_id   TEXT NOT NULL REFERENCES branches(id),
+  PRIMARY KEY (channel, account_id)
+);
+
+-- The sender's phone / email / PSID, used to find their conversation again.
+ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS contact_external_id TEXT;
+
+-- branch_id and enquiry_id are NULL when no branch is mapped to the receiving
+-- account: the message is kept, and only hq_admin can see it.
+CREATE TABLE IF NOT EXISTS messages (
+  id                   TEXT PRIMARY KEY,
+  branch_id            TEXT REFERENCES branches(id),
+  enquiry_id           TEXT REFERENCES enquiries(id),
+  channel              TEXT NOT NULL,
+  direction            TEXT NOT NULL CHECK (direction IN ('in', 'out')),
+  contact_external_id  TEXT NOT NULL,
+  account_id           TEXT,
+  body                 TEXT NOT NULL,
+  status               TEXT NOT NULL,
+  sent_at              TIMESTAMPTZ NOT NULL,
+  raw                  JSONB NOT NULL
+);
+
 -- ---------------------------------------------------------------------
 -- Row-Level Security
 -- ---------------------------------------------------------------------
@@ -91,6 +119,20 @@ CREATE POLICY tenant_isolation_customers ON customers
 
 DROP POLICY IF EXISTS tenant_isolation_enquiries ON enquiries;
 CREATE POLICY tenant_isolation_enquiries ON enquiries
+  FOR ALL
+  USING (
+    branch_id = current_setting('app.current_branch_id', true)
+    OR current_setting('app.is_hq_admin', true) = 'true'
+  )
+  WITH CHECK (
+    branch_id = current_setting('app.current_branch_id', true)
+    OR current_setting('app.is_hq_admin', true) = 'true'
+  );
+
+ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE messages FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_messages ON messages;
+CREATE POLICY tenant_isolation_messages ON messages
   FOR ALL
   USING (
     branch_id = current_setting('app.current_branch_id', true)

@@ -20,10 +20,23 @@ let pool;
 export function getPool() {
   if (!pool) {
     pool = new Pool({
-      connectionString: process.env.DATABASE_URL || 'postgres://midas:midas@localhost:5432/midas_connect',
+      connectionString: process.env.DATABASE_URL || 'postgres://midas_app:midas@localhost:5432/midas_connect',
     });
   }
   return pool;
+}
+
+/**
+ * Throws if the connecting role ignores Row-Level Security, which would let
+ * one branch read another's data. See docs/MULTI_TENANCY.md.
+ */
+export async function assertSafeRole(db = getPool()) {
+  const { rows } = await db.query(
+    'SELECT rolname FROM pg_roles WHERE rolname = current_user AND (rolsuper OR rolbypassrls)',
+  );
+  if (rows.length) {
+    throw new Error(`Database role "${rows[0].rolname}" bypasses Row-Level Security. Connect as a restricted role (npm run db:migrate creates midas_app).`);
+  }
 }
 
 /**

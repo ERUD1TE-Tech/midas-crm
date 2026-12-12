@@ -12,6 +12,7 @@ function resetEnv() {
       || key.startsWith('INSTAGRAM_') || key.startsWith('META_') || key === 'INTERNAL_API_KEY') delete process.env[key];
   }
   Object.assign(process.env, ORIGINAL_ENV);
+  delete process.env.DATABASE_URL; // these tests never write to a database
 }
 
 // All webhook-configured describe blocks below also set this so their
@@ -139,6 +140,12 @@ describe('server/app (Email adapter configured)', () => {
     const messagesRes = await authed(request(app).get('/api/messages'));
     expect(messagesRes.body).toHaveLength(1);
     expect(messagesRes.body[0].contactExternalId).toBe('jane@customer.com');
+  });
+
+  it('refuses email when a database is configured but no shared secret is', async () => {
+    process.env.DATABASE_URL = 'postgres://unused';
+    const res = await request(createApp()).post('/webhooks/email').field('from', 'a@b.com').field('text', 'hi');
+    expect(res.status).toBe(501);
   });
 
   it('enforces the shared-secret check when SENDGRID_INBOUND_SHARED_SECRET is set', async () => {

@@ -14,6 +14,7 @@ import multer from 'multer';
 import { getWhatsAppAdapter, getEmailAdapter, getFacebookAdapter, getInstagramAdapter } from './adapters.js';
 import { emailWebhookSecretFromEnv, internalApiKeyFromEnv } from './config.js';
 import { createTenantRouter } from './routes/tenant.js';
+import { saveInbound } from './db/inbound.js';
 
 /**
  * Protects /api/* (send + read-messages) — the only routes here with no
@@ -46,10 +47,14 @@ export function createApp() {
   const corsOrigin = process.env.CORS_ORIGIN || 'http://localhost:5174';
   app.use(cors({ origin: corsOrigin }));
 
-  // In-memory inbox for received messages — this server has no database yet;
-  // it exists to prove the webhook -> normalize -> "somewhere the frontend
-  // can read it" path works end-to-end, not as a real persistence layer.
+  // Inbound messages are saved to Postgres when DATABASE_URL is set. The
+  // in-memory list still backs GET /api/messages (debug only).
   const receivedMessages = [];
+  async function receive(messages) {
+    // A failed save must reject (-> 500) so the provider retries delivery.
+    if (process.env.DATABASE_URL) await saveInbound(messages);
+    receivedMessages.push(...messages);
+  }
 
   app.get('/healthz', (req, res) => {
     res.json({
@@ -86,7 +91,7 @@ export function createApp() {
 
     app.post(path,
       express.json({ verify: (req, _res, buf) => { req.rawBody = buf.toString('utf8'); } }),
-      (req, res) => {
+      async (req, res) => {
         const adapter = getAdapterFn();
         if (!adapter) return res.status(501).json({ error: `${path} adapter not configured` });
 
@@ -96,8 +101,7 @@ export function createApp() {
         });
         if (!verified) return res.sendStatus(403);
 
-        const normalized = adapter.normalizeInbound(req.body);
-        receivedMessages.push(...normalized);
+        await receive(adapter.normalizeInbound(req.body));
         res.sendStatus(200);
       });
   }
@@ -108,18 +112,21 @@ export function createApp() {
 
   // --- Email (SendGrid Inbound Parse) ---------------------------------
 
-  app.post('/webhooks/email', upload.none(), (req, res) => {
+  app.post('/webhooks/email', upload.none(), async (req, res) => {
     const adapter = getEmailAdapter();
     if (!adapter) return res.status(501).json({ error: 'email adapter not configured' });
 
     const expectedSecret = emailWebhookSecretFromEnv();
+    // Without a secret anyone could write into the database.
+    if (!expectedSecret && process.env.DATABASE_URL) {
+      return res.status(501).json({ error: 'SENDGRID_INBOUND_SHARED_SECRET not configured' });
+    }
     if (expectedSecret) {
       const verified = adapter.verifyWebhook({ sharedSecret: req.query.secret, expectedSecret });
       if (!verified) return res.sendStatus(403);
     }
 
-    const normalized = adapter.normalizeInbound(req.body);
-    receivedMessages.push(...normalized);
+    await receive(adapter.normalizeInbound(req.body));
     res.sendStatus(200);
   });
 

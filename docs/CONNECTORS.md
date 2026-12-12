@@ -129,3 +129,20 @@ place credentials and webhook endpoints can exist:
 
 - Point `replyEnquiry`/`simulateInboundMessage` at `POST /api/send` instead of
   the mock adapters once the server is deployed.
+
+## Saving inbound messages
+
+With `DATABASE_URL` set, webhook messages are saved to Postgres (`npm run db:migrate`
+applies the tables). Without it they are only held in memory.
+
+Each branch needs one row per receiving account, or its messages are saved but
+visible only to HQ and open no conversation:
+
+```sql
+INSERT INTO channel_accounts (channel, account_id, branch_id)
+VALUES ('whatsapp', '<phone_number_id>', 'br-paarl');
+```
+
+`account_id` is the WhatsApp phone number ID, the Facebook page ID, the Instagram
+account ID, or the inbound email address in lowercase. Email also requires
+`SENDGRID_INBOUND_SHARED_SECRET`.

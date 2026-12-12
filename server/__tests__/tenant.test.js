@@ -9,11 +9,11 @@
 import { describe, it, expect, afterAll } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app.js';
-import { getPool, withTenantContext, closePool } from '../db/pool.js';
+import { getPool, withTenantContext, closePool, assertSafeRole } from '../db/pool.js';
 
 const DEMO_PASSWORD = 'demo1234';
 
-process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgres://midas:midas@localhost:5432/midas_connect';
+process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgres://midas_app:midas@localhost:5432/midas_connect';
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-secret-not-for-production';
 
 // describe.runIf() evaluates its condition synchronously at file-collection
@@ -32,6 +32,12 @@ try {
 afterAll(async () => { await closePool(); });
 
 describe.runIf(dbAvailable)('multi-tenant login + RLS-enforced data access (real Postgres)', () => {
+  it('connects as a role that cannot bypass RLS, and rejects one that can', async () => {
+    await expect(assertSafeRole()).resolves.toBeUndefined();
+    const unsafe = { query: async () => ({ rows: [{ rolname: 'midas' }] }) };
+    await expect(assertSafeRole(unsafe)).rejects.toThrow('Row-Level Security');
+  });
+
   it('logs in a Paarl staff user and only returns Paarl enquiries', async () => {
     const app = createApp();
     const loginRes = await request(app).post('/api/auth/login')
