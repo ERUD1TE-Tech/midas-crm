@@ -76,6 +76,11 @@ RLS on a new environment:
 ```sql
 SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user;
 ```
+`npm run db:migrate` connects as the owner (`MIGRATE_DATABASE_URL`) and creates
+`midas_app` for you (set `APP_DB_PASSWORD` for any non-local database). The
+server connects as `midas_app` (`DATABASE_URL`) and refuses to start with a
+role that bypasses RLS.
+
 Both `rolsuper` and `rolbypassrls` must be `false` for the role the
 application actually connects as. 
 ## Two-tier data-access boundary (deliberate, not an oversight)

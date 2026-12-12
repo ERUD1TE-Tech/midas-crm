@@ -21,6 +21,8 @@
  * @property {ChannelId} channel
  * @property {'in'|'out'} direction
  * @property {string} contactExternalId  - Provider-specific contact identifier (phone/email/handle).
+ * @property {string} [contactName]      - Sender's display name, when the provider sends one.
+ * @property {string} [accountId]        - Our receiving account (number/page/address); routes to a branch.
  * @property {string} text
  * @property {string} timestamp          - ISO-8601.
  * @property {'received'|'sent'|'delivered'|'read'|'failed'} status
