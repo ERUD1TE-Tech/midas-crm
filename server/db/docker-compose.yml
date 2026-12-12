@@ -1,0 +1,15 @@
+# server/db/docker-compose.yml — local Postgres for multi-tenant development.
+# Run: docker compose -f server/db/docker-compose.yml up -d
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: midas
+      POSTGRES_PASSWORD: midas
+      POSTGRES_DB: midas_connect
+    ports:
+      - "5432:5432"
+    volumes:
+      - midas_connect_pgdata:/var/lib/postgresql/data
+volumes:
+  midas_connect_pgdata:
