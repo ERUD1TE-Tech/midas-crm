@@ -13,7 +13,7 @@ import { getPool, withTenantContext, closePool } from '../db/pool.js';
 
 const DEMO_PASSWORD = 'demo1234';
 
-process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgres://midas:midas@localhost:5432/midas_connect';
+process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgres://midas_app:midas@localhost:5432/midas_connect';
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-secret-not-for-production';
 
 // describe.runIf() evaluates its condition synchronously at file-collection

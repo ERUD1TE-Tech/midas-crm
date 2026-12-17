@@ -1,4 +1,4 @@
-# server/db/docker-compose.yml — local Postgres for multi-tenant development.
+﻿# server/db/docker-compose.yml â€” local Postgres for multi-tenant development.
 # Run: docker compose -f server/db/docker-compose.yml up -d
 services:
   postgres:
@@ -11,5 +11,9 @@ services:
       - "5432:5432"
     volumes:
       - midas_connect_pgdata:/var/lib/postgresql/data
+      # Creates the restricted midas_app role (NOBYPASSRLS) + grants on a
+      # fresh volume â€” see docs/MULTI_TENANCY.md. Recreate the volume if you
+      # change this and it exists already (docker compose down -v).
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
 volumes:
   midas_connect_pgdata:

@@ -33,3 +33,16 @@ INSERT INTO enquiries (id, branch_id, customer_id, customer_name, channel, subje
   ('enq-bredasdorp-2', 'br-bredasdorp', 'cust-bredasdorp-2', 'Sipho Ndlovu',    'whatsapp', 'Golf 6 battery replacement',         'open'),
   ('enq-midrand-1',    'br-midrand',    'cust-midrand-1',    'Johan Pretorius', 'email',    'Clutch kit for Ranger',              'open')
 ON CONFLICT (id) DO NOTHING;
+
+-- Channel bindings: which provider receive-address belongs to which branch,
+-- so an inbound webhook can be routed to the right tenant (server/db/messages.js).
+INSERT INTO channel_bindings (branch_id, provider_key, channel) VALUES
+  ('br-paarl',      '106540352242922', 'whatsapp'),    -- demo WhatsApp phone_number_id
+  ('br-paarl',      'display 27211112222', 'whatsapp'), -- display_phone_number form
+  ('br-bredasdorp', 'display 27285556666', 'whatsapp'),
+  ('br-midrand',    'display 27269888888', 'whatsapp'),
+  ('br-paarl',      'support@paarl.midas.co.za', 'email'),
+  ('br-bredasdorp', 'support@bredasdorp.midas.co.za', 'email'),
+  ('br-midrand',    'support@midrand.midas.co.za', 'email')
+ON CONFLICT (channel, provider_key) DO NOTHING;
+

@@ -55,7 +55,12 @@ META_APP_SECRET=
 # Multi-tenant login (server/auth.js, server/routes/tenant.js) — see
 # docs/MULTI_TENANCY.md. Requires a running Postgres with server/db/schema.sql
 # + seed.sql + migrate.js applied (npm run db:migrate).
-DATABASE_URL=postgres://midas:midas@localhost:5432/midas_connect
+# The app must connect as a NON-SUPERUSER role with NOBYPASSRLS (see
+# docs/MULTI_TENANCY.md, the 2026-09-09 incident) or RLS is silently bypassed.
+# Local dev: `docker compose -f server/db/docker-compose.yml up -d` runs an
+# init-db.sql hook that creates midas_app for you; after a fresh volume run
+# `npm run db:migrate` to apply schema + seed.
+DATABASE_URL=postgres://midas_app:midas@localhost:5432/midas_connect
 # REQUIRED for login to work at all — generate any long random string.
 # Never reuse this across environments; a leaked JWT_SECRET lets an
 # attacker forge a session for any user/branch.
