@@ -1,8 +1,6 @@
 -- server/db/seed.sql — demo tenants for multi-tenant verification.
--- Three branches so isolation is proven to generalize, not just hold for a
--- hardcoded pair: the two the user named directly (Paarl, Bredasdorp) plus
--- one more (Midrand) already referenced elsewhere in this project's mock
--- data (src/data/branches.js) for continuity.
+-- Three development branches allow tenant-isolation checks across multiple
+-- independent tenants. This script is not run by normal production startup.
 
 INSERT INTO branches (id, name, region) VALUES
   ('br-paarl',       'Midas Paarl',       'Western Cape'),

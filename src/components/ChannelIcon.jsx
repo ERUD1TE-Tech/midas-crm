@@ -2,7 +2,7 @@
 // Single-fill SVG paths that take `color` (defaults to the channel's brand colour).
 // Usage: <ChannelIcon channel="whatsapp" size={18} />  or  color="#fff" for badges.
 import React from 'react';
-import { channelMeta } from '../data/enquiries';
+import { channelMeta } from '../config/channels';
 
 const glyphs = {
   whatsapp: (

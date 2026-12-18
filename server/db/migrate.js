@@ -1,9 +1,7 @@
-// server/db/migrate.js — applies schema.sql + seed.sql, then seeds demo
-// users with real bcrypt hashes (kept out of the raw SQL file — see
-// seed.sql's own comment on why a fake-but-real-looking hash still doesn't
-// belong hardcoded in source).
+// Applies the production schema. Demo records and users are added only when
+// explicitly run with the --demo flag on a disposable development database.
 //
-// Run: node server/db/migrate.js
+// Run: node server/db/migrate.js (add --demo only for a disposable development database)
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -24,6 +22,10 @@ async function main() {
   const pool = getPool();
   console.log('Applying schema.sql...');
   await pool.query(readFileSync(join(__dirname, 'schema.sql'), 'utf8'));
+  if (!process.argv.includes('--demo')) {
+    await closePool();
+    return;
+  }
   console.log('Applying seed.sql...');
   await pool.query(readFileSync(join(__dirname, 'seed.sql'), 'utf8'));
 
@@ -33,7 +35,7 @@ async function main() {
     await pool.query(
       `INSERT INTO users (email, password_hash, display_name, role, branch_id)
        VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash`,
+       ON CONFLICT (email) DO NOTHING`,
       [u.email, passwordHash, u.name, u.role, u.branchId],
     );
   }

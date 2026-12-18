@@ -27,18 +27,10 @@ export function emailWebhookSecretFromEnv() {
   return process.env.SENDGRID_INBOUND_SHARED_SECRET;
 }
 
-// Protects /api/send and /api/messages — the only endpoints on this server
-// with no provider-side signature/secret check of their own (the webhook
-// endpoints are protected by each provider's own verifyWebhook). Without
-// this, anyone who could reach the server could send messages on the
-// business's real accounts or read every received message.
-export function internalApiKeyFromEnv() {
-  return process.env.INTERNAL_API_KEY;
-}
-
 export function facebookConfigFromEnv() {
   return {
     pageAccessToken: process.env.FACEBOOK_PAGE_ACCESS_TOKEN,
+    pageId: process.env.FACEBOOK_PAGE_ID,
     verifyToken: process.env.META_VERIFY_TOKEN,
     appSecret: process.env.META_APP_SECRET,
   };

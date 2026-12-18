@@ -22,6 +22,7 @@ export function normalizeEmailInbound(fields) {
     channel: 'email',
     direction: 'in',
     contactExternalId: fromAddress,
+    subject: fields.subject || '',
     text: fields.text || stripHtml(fields.html) || '',
     timestamp: new Date().toISOString(), // SendGrid inbound parse has no message timestamp field of its own
     status: 'received',

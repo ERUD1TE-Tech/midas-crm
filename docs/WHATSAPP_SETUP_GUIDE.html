@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MIDAS Connect WhatsApp Setup</title>
+  <style>
+    body{font:16px/1.6 system-ui,sans-serif;max-width:820px;margin:40px auto;padding:0 20px;color:#202633}
+    h1,h2{line-height:1.25}li{margin:.55em 0}code{background:#f1f3f6;padding:.12em .35em;border-radius:4px}
+    .notice{padding:16px;background:#fff4dc;border-left:4px solid #d98b00;border-radius:4px}
+  </style>
+</head>
+<body>
+  <h1>WhatsApp provider setup</h1>
+  <p>This guide is for the client administrator configuring a real WhatsApp Business account. Do not use demo credentials or demo seed records with customer data.</p>
+  <div class="notice"><strong>Security note.</strong> Provider credentials belong in the server's deployment secret store. The browser uses an authenticated staff session. An internal API key does not authorize sends.</div>
+  <h2>Before enabling customer traffic</h2>
+  <ol>
+    <li>Create or identify the Meta app, WhatsApp Business Account, phone number ID, access token, app secret, and webhook verify token.</li>
+    <li>Provision the branch and staff accounts, then bind the exact phone number ID to the owning branch using <code>server/db/provision.js</code>.</li>
+    <li>Set <code>WHATSAPP_ACCESS_TOKEN</code>, <code>WHATSAPP_PHONE_NUMBER_ID</code>, <code>WHATSAPP_APP_SECRET</code>, and <code>WHATSAPP_VERIFY_TOKEN</code> in the server secret store. For several accounts, use <code>MIDAS_CHANNEL_SENDERS</code> as described in <code>server/ENV_TEMPLATE.md</code>.</li>
+    <li>Expose the production server over HTTPS. Configure the Meta webhook callback at <code>https://&lt;host&gt;/webhooks/whatsapp</code>, use the matching verify token, and subscribe to message and status events.</li>
+    <li>Check <code>/healthz</code> for process/provider configuration and <code>/readyz</code> for PostgreSQL role and RLS readiness.</li>
+    <li>Use a provider test account to verify webhook signature validation, inbound message persistence, outbound delivery, delivery receipts, retry idempotency, and failure handling.</li>
+  </ol>
+  <p>Do not enable customer traffic until branch isolation and the privacy requirements in <code>docs/PRIVACY_REVIEW.md</code> are addressed. The complete deployment procedure is in <code>docs/LIVE_ROLLOUT.md</code>.</p>
+</body>
+</html>

@@ -14,7 +14,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { ChannelAdapter, AdapterNotConfiguredError } from '../base/ChannelAdapter.js';
 import { normalizeWhatsAppInbound, buildWhatsAppSendPayload } from './normalize.js';
 
-const GRAPH_API_VERSION = 'v21.0';
+const GRAPH_API_VERSION = 'v25.0';
 
 export class WhatsAppRealAdapter extends ChannelAdapter {
   channel = 'whatsapp';
@@ -36,9 +36,13 @@ export class WhatsAppRealAdapter extends ChannelAdapter {
     this.fetchImpl = config.fetchImpl || fetch;
   }
 
-  async sendMessage({ to, text }) {
+  async sendMessage({ to, text, template }) {
     const url = `https://graph.facebook.com/${GRAPH_API_VERSION}/${this.phoneNumberId}/messages`;
-    const body = buildWhatsAppSendPayload({ to, text });
+    // Free text inside the 24h window, or an approved template after it.
+    if (template && !template.name) {
+      return { providerMessageId: null, status: 'failed', error: 'template.name is required' };
+    }
+    const body = buildWhatsAppSendPayload({ to, text, template });
 
     let res;
     try {

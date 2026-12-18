@@ -2,10 +2,7 @@
 //
 // Every channel adapter (WhatsApp, email, Instagram, ...) normalizes its own
 // provider payload into this shape before it reaches the rest of the app. This
-// mirrors the field set already implicit in src/data/enquiries.js's `thread`
-// entries ({ at, dir, channel, text }) and the omnichannel-CRM normalization
-// pattern used by respond.io/Twilio/Qiscus-style platforms: one adapter
-// boundary per channel, one internal schema everywhere else.
+// Mirrors the normalized message shape persisted by the CRM API.
 //
 // Kept as plain objects + JSDoc typedefs (no TypeScript build step exists in
 // this project) so editors still get shape-checking without adding a compiler.

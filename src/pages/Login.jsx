@@ -36,7 +36,7 @@ export default function Login() {
             <div className="input-icon-wrap">
               <Mail size={15} className="icon" />
               <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-                placeholder="staff@yourbranch.midasconnect.demo" autoFocus required />
+                placeholder="you@company.com" autoFocus required />
             </div>
           </div>
           <div className="input-group mb-20">

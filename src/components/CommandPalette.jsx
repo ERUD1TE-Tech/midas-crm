@@ -6,7 +6,6 @@ import {
   BarChart3, Settings, Package, Wrench, User, CornerDownLeft
 } from 'lucide-react';
 import { useMidas } from '../context/MidasContext';
-import { parts } from '../data/catalogue';
 
 const pages = [
   { icon: LayoutDashboard, label: 'Dashboard', to: '/', kind: 'Page' },
@@ -22,7 +21,7 @@ const pages = [
 
 export default function CommandPalette() {
   const navigate = useNavigate();
-  const { customers, orders, quotes, enquiries } = useMidas();
+  const { parts=[], customers, orders, quotes, enquiries } = useMidas();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);

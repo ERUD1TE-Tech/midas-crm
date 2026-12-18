@@ -1,9 +1,7 @@
 // src/connectors/base/ChannelAdapter.js — the interface every channel adapter implements.
 //
-// One adapter boundary per channel (WhatsApp, email, ...); every adapter — mock
-// or real — implements the same three operations so the rest of the app never
-// branches on which provider it's talking to. See docs/CONNECTORS.md for the
-// full architecture writeup and research citations.
+// Provider adapters implement a common interface so application code does not
+// branch on provider-specific request and response shapes.
 
 export class ChannelAdapter {
   /** @type {import('../types.js').ChannelId} */

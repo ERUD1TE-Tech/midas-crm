@@ -2,8 +2,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { createHmac } from 'node:crypto';
 import { normalizeFacebookInbound, buildFacebookSendPayload } from '../facebook/normalize.js';
 import { normalizeInstagramInbound, buildInstagramSendPayload } from '../instagram/normalize.js';
-import { FacebookMockAdapter } from '../facebook/mockAdapter.js';
-import { InstagramMockAdapter } from '../instagram/mockAdapter.js';
 import { FacebookRealAdapter } from '../facebook/realAdapter.js';
 import { InstagramRealAdapter } from '../instagram/realAdapter.js';
 import { AdapterNotConfiguredError } from '../base/ChannelAdapter.js';
@@ -63,20 +61,6 @@ describe('buildFacebookSendPayload / buildInstagramSendPayload', () => {
     const expected = { messaging_type: 'RESPONSE', recipient: { id: '1234' }, message: { text: 'hi' } };
     expect(buildFacebookSendPayload({ to: '1234', text: 'hi' })).toEqual(expected);
     expect(buildInstagramSendPayload({ to: '1234', text: 'hi' })).toEqual(expected);
-  });
-});
-
-describe('FacebookMockAdapter / InstagramMockAdapter', () => {
-  it('round-trip a full send + inbound-simulate cycle', async () => {
-    for (const Adapter of [FacebookMockAdapter, InstagramMockAdapter]) {
-      const adapter = new Adapter();
-      const sendResult = await adapter.sendMessage({ to: 'psid1', text: 'Your quote is ready' });
-      expect(sendResult.status).toBe('sent');
-
-      const inbound = adapter.simulateInbound({ from: 'psid1', text: 'Thanks!' });
-      expect(inbound[0].text).toBe('Thanks!');
-      expect(inbound[0].contactExternalId).toBe('psid1');
-    }
   });
 });
 

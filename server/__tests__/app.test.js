@@ -1,3 +1,6 @@
+import { vi } from 'vitest';
+const persist = vi.hoisted(()=>vi.fn(async()=>[]));
+vi.mock('../db/messages.js',async original=>({...await original(),persistInboundBatch:persist}));
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import request from 'supertest';
 import { createHmac } from 'node:crypto';
@@ -14,10 +17,7 @@ function resetEnv() {
   Object.assign(process.env, ORIGINAL_ENV);
 }
 
-// All webhook-configured describe blocks below also set this so their
-// existing `/api/messages` read-back assertions keep working under the new
-// auth requirement — the dedicated describe block further down tests the
-// auth behavior itself in isolation.
+// Legacy credentials must never authorize tenant routes.
 const TEST_API_KEY = 'test-internal-key';
 function authed(req) {
   return req.set('Authorization', `Bearer ${TEST_API_KEY}`);
@@ -47,9 +47,9 @@ describe('server/app (no adapters configured)', () => {
     });
   });
 
-  it('returns 501 for /api/send when INTERNAL_API_KEY itself is unset (fails closed, not open)', async () => {
+  it('rejects an internal key in place of a user session', async () => {
     const res = await authed(request(createApp()).post('/api/send')).send({ channel: 'whatsapp', to: '123', text: 'hi' });
-    expect(res.status).toBe(501); // INTERNAL_API_KEY check fires before the channel check
+    expect(res.status).toBe(401);
   });
 
   it('returns 501 for an unconfigured WhatsApp webhook verification', async () => {
@@ -104,7 +104,7 @@ describe('server/app (WhatsApp adapter configured)', () => {
       .set('Content-Type', 'application/json').set('x-hub-signature-256', signature).send(rawBody);
     expect(postRes.status).toBe(200);
 
-    const messagesRes = await authed(request(app).get('/api/messages'));
+    const messagesRes = {body:persist.mock.calls.at(-1)[1]};
     expect(messagesRes.body).toHaveLength(1);
     expect(messagesRes.body[0].text).toBe('Hi there');
   });
@@ -119,6 +119,7 @@ describe('server/app (WhatsApp adapter configured)', () => {
 describe('server/app (Email adapter configured)', () => {
   beforeEach(() => {
     resetEnv();
+    process.env.SENDGRID_INBOUND_SHARED_SECRET='inbound';
     process.env.SENDGRID_API_KEY = 'SG.key';
     process.env.SENDGRID_FROM_ADDRESS = 'support@midas.co.za';
     process.env.INTERNAL_API_KEY = TEST_API_KEY;
@@ -126,9 +127,20 @@ describe('server/app (Email adapter configured)', () => {
   });
   afterEach(() => { resetEnv(); _resetAdapters(); });
 
+  it('passes authenticated inbound attachments to persistence', async () => {
+    const res = await request(createApp()).post('/webhooks/email?secret=inbound')
+      .field('to', 'support@yourcrm.com').field('from', 'jane@customer.com')
+      .field('headers', 'Message-ID: <file@example.org>')
+      .attach('attachment1', Buffer.from('invoice'), 'invoice.txt');
+    expect(res.status).toBe(200);
+    const message = persist.mock.calls.at(-1)[1][0];
+    expect(message.media[0].filename).toBe('invoice.txt');
+    expect(message.media[0].bytes.toString()).toBe('invoice');
+  });
+
   it('accepts a SendGrid Inbound Parse-shaped multipart POST', async () => {
     const app = createApp();
-    const res = await request(app).post('/webhooks/email')
+    const res = await request(app).post('/webhooks/email?secret=inbound')
       .field('to', 'support@yourcrm.com')
       .field('from', 'jane@customer.com')
       .field('subject', 'Question')
@@ -136,7 +148,7 @@ describe('server/app (Email adapter configured)', () => {
       .field('headers', 'Message-ID: <abc@mail.gmail.com>');
     expect(res.status).toBe(200);
 
-    const messagesRes = await authed(request(app).get('/api/messages'));
+    const messagesRes = {body:persist.mock.calls.at(-1)[1]};
     expect(messagesRes.body).toHaveLength(1);
     expect(messagesRes.body[0].contactExternalId).toBe('jane@customer.com');
   });
@@ -186,7 +198,7 @@ describe.each([
       .set('Content-Type', 'application/json').set('x-hub-signature-256', signature).send(rawBody);
     expect(postRes.status).toBe(200);
 
-    const messagesRes = await authed(request(app).get('/api/messages'));
+    const messagesRes = {body:persist.mock.calls.at(-1)[1]};
     expect(messagesRes.body).toHaveLength(1);
     expect(messagesRes.body[0].text).toBe('hi');
     expect(messagesRes.body[0].channel).toBe(channel);
@@ -198,34 +210,13 @@ describe.each([
   });
 });
 
-describe('server/app /api/* auth (protects send + read-messages, not the webhook endpoints)', () => {
-  beforeEach(() => { resetEnv(); _resetAdapters(); });
-  afterEach(() => { resetEnv(); _resetAdapters(); });
-
-  it('fails closed with 501 when INTERNAL_API_KEY is not set at all', async () => {
-    const app = createApp();
-    expect((await request(app).get('/api/messages')).status).toBe(501);
-    expect((await request(app).post('/api/send').send({})).status).toBe(501);
+describe('session authorization',()=>{
+  it('retired the global inbox and requires JWT for sending',async()=>{
+    const app=createApp();
+    await authed(request(app).get('/api/messages')).expect(404);
+    await request(app).post('/api/send').send({}).expect(401);
+    await authed(request(app).post('/api/send')).send({}).expect(401);
   });
-
-  it('rejects a request with no Authorization header once a key is configured', async () => {
-    process.env.INTERNAL_API_KEY = TEST_API_KEY;
-    const res = await request(createApp()).get('/api/messages');
-    expect(res.status).toBe(401);
-  });
-
-  it('rejects a request with the wrong key', async () => {
-    process.env.INTERNAL_API_KEY = TEST_API_KEY;
-    const res = await request(createApp()).get('/api/messages').set('Authorization', 'Bearer wrong-key');
-    expect(res.status).toBe(401);
-  });
-
-  it('accepts a request with the correct key', async () => {
-    process.env.INTERNAL_API_KEY = TEST_API_KEY;
-    const res = await authed(request(createApp()).get('/api/messages'));
-    expect(res.status).toBe(200);
-  });
-
   it('does not require the API key for webhook endpoints (they have their own provider-verification instead)', async () => {
     process.env.INTERNAL_API_KEY = TEST_API_KEY; // configured, but should be irrelevant here
     const res = await request(createApp()).get('/webhooks/whatsapp').query({ 'hub.mode': 'subscribe' });

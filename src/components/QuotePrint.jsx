@@ -1,15 +1,14 @@
 // src/components/QuotePrint.jsx — print-ready, MIDAS-branded quotation document.
 // Rendered off-screen; the print stylesheet reveals only this on window.print().
 import React from 'react';
-import { quoteTotal } from '../data/quotes';
-import { branchMap } from '../data/branches';
+import { quoteTotal } from '../utils/quoteTotal';
 
 const zar = (n) => 'R ' + n.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export default function QuotePrint({ quote }) {
+export default function QuotePrint({ quote,branchInfo }) {
   if (!quote) return null;
   const t = quoteTotal(quote);
-  const branch = branchMap[quote.branchId] || {};
+  const branch = branchInfo || {};
   const today = new Date().toLocaleDateString('en-ZA', { day: '2-digit', month: 'short', year: 'numeric' });
 
   return (
@@ -19,7 +18,7 @@ export default function QuotePrint({ quote }) {
           <div>
             <img src="/brand/midas-logo-slogan.webp" alt="MIDAS" className="qdoc-logo" />
             <div className="qdoc-org">Part of Motus Aftermarket Parts · {branch.name || 'MIDAS'}</div>
-            <div className="qdoc-org">{branch.region} · Tel {branch.phone || '086 036 7463'}</div>
+            {(branch.region || branch.phone) && <div className="qdoc-org">{[branch.region, branch.phone ? `Tel ${branch.phone}` : ''].filter(Boolean).join(' · ')}</div>}
           </div>
           <div className="qdoc-meta">
             <div className="qdoc-doctype">QUOTATION</div>
@@ -39,10 +38,6 @@ export default function QuotePrint({ quote }) {
             <div className="qdoc-label">Prepared for</div>
             <div className="qdoc-cust">{quote.customerName}</div>
             <div className="qdoc-sub">Vehicle: {quote.vehicle || '—'}</div>
-          </div>
-          <div>
-            <div className="qdoc-label">Fulfilment</div>
-            <div className="qdoc-sub">Same-day from national DC · free delivery to workshop</div>
           </div>
         </div>
 
@@ -73,7 +68,7 @@ export default function QuotePrint({ quote }) {
 
         <div className="qdoc-terms">
           <div className="qdoc-label">Terms</div>
-          <p>Prices excl. VAT (VAT added at 15%, see total above) and valid until the date shown. E&amp;OE. Goods remain the property of MIDAS until paid in full. Trade accounts per agreed terms. Fitment subject to confirmation of vehicle details.</p>
+          <p>Prices exclude VAT, which is calculated at the configured rate. Confirm availability, fulfilment and account terms with your branch. Fitment is subject to confirmation of vehicle details.</p>
         </div>
 
         <div className="qdoc-foot">

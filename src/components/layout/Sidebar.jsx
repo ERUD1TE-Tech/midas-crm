@@ -1,10 +1,10 @@
-// src/components/layout/Sidebar.jsx — Respond.io-style nav for Midas Bredasdorp
+// Branch-aware navigation for MIDAS Connect.
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useMidas } from '../../context/MidasContext';
 import { useAuth } from '../../auth/AuthContext';
 import {
-  LayoutDashboard, Inbox, Users, Megaphone, Workflow, BarChart3,
+  LayoutDashboard, Inbox, Users, BarChart3,
   Search, FileText, Settings, MapPin
 } from 'lucide-react';
 
@@ -20,8 +20,6 @@ const navSections = [
   {
     label: 'Engage',
     items: [
-      { to: '/broadcasts', icon: Megaphone, label: 'Broadcasts' },
-      { to: '/workflows', icon: Workflow, label: 'Workflows' },
       { to: '/reports', icon: BarChart3, label: 'Reports' },
     ],
   },
@@ -35,23 +33,21 @@ const navSections = [
   {
     label: 'System',
     items: [
-      { to: '/settings', icon: Settings, label: 'Channels & Settings' },
+      { to: '/settings', icon: Settings, label: 'Channel Settings' },
     ],
   },
 ];
 
 export default function Sidebar() {
-  const { kpis, quotes } = useMidas();
+  const { kpis, quotes, activeBranch, branches } = useMidas();
   const { user, myBranch } = useAuth();
   const badges = {
     open: kpis.openCount,
     openQuotes: quotes.filter(q => ['draft', 'sent'].includes(q.status)).length,
   };
-  // Real logged-in branch identity, not the mock demo store — see the
-  // 2026-09-09 fix in LESSONS.md (the sidebar was showing a hardcoded
-  // branch name unrelated to who actually logged in).
+  // Show the authenticated user's branch identity.
   const branchName = user?.role === 'hq_admin' ? 'MIDAS HQ' : (myBranch?.name || 'Loading branch…');
-  const branchSub = user?.role === 'hq_admin' ? 'All branches' : (myBranch?.region || user?.email || '');
+  const branchSub = user?.role === 'hq_admin' ? (branches.find(b=>b.id===activeBranch)?.name||'All branches') : (myBranch?.region || user?.email || '');
 
   return (
     <aside className="sidebar">
@@ -90,7 +86,7 @@ export default function Sidebar() {
       <div className="sidebar-sync">
         <div className="sync-indicator">
           <div className="sync-dot" />
-          <div className="sync-text"><strong>6 channels</strong> connected &amp; live</div>
+          <div className="sync-text"><strong>Inbox</strong> · connected workspace</div>
         </div>
       </div>
     </aside>

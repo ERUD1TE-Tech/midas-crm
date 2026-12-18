@@ -13,8 +13,6 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Inbox from './pages/Inbox';
 import Contacts from './pages/Contacts';
-import Broadcasts from './pages/Broadcasts';
-import Workflows from './pages/Workflows';
 import Reports from './pages/Reports';
 import PartsFinder from './pages/PartsFinder';
 import Quotes from './pages/Quotes';
@@ -31,8 +29,6 @@ function AppShell() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/inbox" element={<Inbox />} />
             <Route path="/contacts" element={<Contacts />} />
-            <Route path="/broadcasts" element={<Broadcasts />} />
-            <Route path="/workflows" element={<Workflows />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="/parts-finder" element={<PartsFinder />} />
             <Route path="/quotes" element={<Quotes />} />

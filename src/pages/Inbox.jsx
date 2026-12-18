@@ -1,34 +1,61 @@
-// src/pages/Inbox.jsx — Respond.io-style omnichannel unified inbox for Midas Bredasdorp
+// Authenticated branch conversation inbox.
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Send, Car, User, Tag, MoreHorizontal, CheckCircle2, Clock3, RotateCcw,
   Sparkles, StickyNote, FileText, UserPlus, Inbox as InboxIcon, MessageSquare, Phone
 } from 'lucide-react';
-import { channelMeta, conversationStatuses, agents, store } from '../data/enquiries';
+import { channelMeta, conversationStatuses } from '../config/channels';
 import { useMidas } from '../context/MidasContext';
+import { useAuth } from '../auth/AuthContext';
 import ChannelIcon from '../components/ChannelIcon';
 
-const quickReplies = [
-  { label: '👋 Greeting', text: 'Hi there, thanks for messaging Midas Bredasdorp! How can we help you today?' },
-  { label: '✅ In stock', text: "Good news — we have that in stock. You're welcome to collect anytime before 17:30, or we can hold one for you." },
-  { label: '🔋 Battery check', text: 'We do free battery checks in-store. Pop in and we’ll test it while you wait.' },
-  { label: '📍 Directions', text: `We're on the corner of All Saints Rd & Buitekant St, Bredasdorp. Open ${store.hours}.` },
-  { label: '📋 Quote', text: 'Let me put a quick quote together for you — one moment.' },
-];
+function PendingMessage({ message, reconcile }) {
+  const [open, setOpen] = useState(false);
+  const [providerId, setProviderId] = useState('');
+  const [busy, setBusy] = useState(false);
+  const resolve = async status => {
+    if (status === 'sent' && !providerId.trim()) return;
+    if (!window.confirm(`Confirm the provider logs show this message was ${status === 'sent' ? 'accepted' : 'not sent'}?`)) return;
+    setBusy(true);
+    if (await reconcile(message.id, { status, providerMessageId: providerId.trim() })) setOpen(false);
+    setBusy(false);
+  };
+  return <div>
+    <button className="btn btn-ghost btn-sm" onClick={() => setOpen(!open)}>Review send status</button>
+    {open && <div>
+      <p>Check the provider logs before resolving this message.</p>
+      <input className="input" placeholder="Provider message ID" value={providerId} onChange={e => setProviderId(e.target.value)} />
+      <button className="btn btn-secondary btn-sm" disabled={busy || !providerId.trim()} onClick={() => resolve('sent')}>Mark sent</button>
+      <button className="btn btn-secondary btn-sm" disabled={busy} onClick={() => resolve('failed')}>Mark not sent</button>
+    </div>}
+  </div>;
+}
 
-const aiDraft = (c) => {
-  const first = c.customerName.split(' ')[0];
-  if (/battery/i.test(c.subject)) return `Hi ${first}, yes we can help with a battery. We stock Willard & Osram — and battery checks are free in-store. Would you like us to hold one for collection today?`;
-  if (/seat|cover|reel|accessor/i.test(c.subject)) return `Hi ${first}! Thanks for the message 😊 Yes we have those in stock in a few colours. Would you like me to send pricing and hold a set for you?`;
-  if (/deliver/i.test(c.subject)) return `Hi ${first}! We're based in Bredasdorp and can arrange delivery to nearby towns like Napier — let me confirm the fee for your order.`;
-  return `Hi ${first}, thanks for reaching out to Midas Bredasdorp! Happy to help — could you let me know your vehicle so I can check the right part for you?`;
-};
+function Attachment({ attachment, authFetch, showToast }) {
+  const download = async () => {
+    try {
+      const response = await authFetch('/api/attachments/' + attachment.id);
+      if (!response.ok) throw new Error('Attachment unavailable');
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = attachment.filename || 'attachment';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      showToast('Could not download attachment', 'error');
+    }
+  };
+  return <button className="btn btn-secondary btn-sm" onClick={download} disabled={!attachment.available}>
+    {attachment.filename || 'Attachment'}
+  </button>;
+}
 
 export default function Inbox() {
+  const { authFetch } = useAuth();
   const navigate = useNavigate();
-  const { enquiries, replyEnquiry, setConversationStatus, assignEnquiry, addNote, markRead, createQuote, showToast, simulateInboundMessage } = useMidas();
-  const CONNECTED_CHANNELS = ['whatsapp', 'email', 'facebook', 'instagram'];
+  const { user, agents: staff, enquiries, replyEnquiry, setConversationStatus, assignEnquiry, addNote, markRead, showToast, reconcileMessage } = useMidas();
 
   const [statusTab, setStatusTab] = useState('open');
   const [channelFilter, setChannelFilter] = useState('all');
@@ -41,7 +68,7 @@ export default function Inbox() {
   const list = useMemo(() => enquiries.filter(e => {
     if (statusTab !== 'all' && e.status !== statusTab) return false;
     if (channelFilter !== 'all' && e.channel !== channelFilter) return false;
-    if (mine && e.assignedTo !== 'Anmari (Counter)') return false;
+    if (mine && e.assignedTo !== (user?.displayName||'')) return false;
     return true;
   }), [enquiries, statusTab, channelFilter, mine]);
 
@@ -58,18 +85,13 @@ export default function Inbox() {
 
   const openConv = (e) => { setSelectedId(e.id); markRead(e.id); setDraft(''); setNoteMode(false); };
 
-  const send = () => {
+  const send = async () => {
     if (!draft.trim() || !selected) return;
-    if (noteMode) { addNote(selected.id, draft.trim(), 'Anmari'); }
-    else { replyEnquiry(selected.id, draft.trim(), selected.channel); }
-    setDraft('');
+    if (noteMode) { if(await addNote(selected.id, draft.trim())===false)return; }
+    else if(await replyEnquiry(selected.id, draft.trim(), selected.channel)===false)return;
+    setDraft(current=>current===draft?'':current);
   };
 
-  const simulateReply = () => {
-    if (!selected) return;
-    const canned = `Thanks for the update — ${selected.customerName.split(' ')[0]} here, still keen. Any chance you can confirm the price again?`;
-    simulateInboundMessage(selected.id, canned);
-  };
 
   const statusBadge = (s) => {
     const st = conversationStatuses.find(x => x.id === s) || conversationStatuses[0];
@@ -78,51 +100,11 @@ export default function Inbox() {
 
   return (
     <div className="page" style={{ paddingTop: 20 }}>
-      {/* status tabs */}
       <div className="inbox-tabs">
-        {conversationStatuses.map(s => (
-          <button key={s.id} className={`inbox-tab ${statusTab === s.id ? 'active' : ''}`} onClick={() => setStatusTab(s.id)}>
-            {s.label}<span className="inbox-tab-count">{counts[s.id]}</span>
-          </button>
-        ))}
-        <button className={`inbox-tab ${statusTab === 'all' ? 'active' : ''}`} onClick={() => setStatusTab('all')}>All<span className="inbox-tab-count">{counts.all}</span></button>
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
-          <button className={`btn btn-sm ${mine ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setMine(m => !m)}><User size={13} /> Assigned to me</button>
-        </div>
+        {conversationStatuses.map(status=><button key={status.id} className={`inbox-tab ${statusTab===status.id?'active':''}`} onClick={()=>setStatusTab(status.id)}>{status.label}<span className="inbox-tab-count">{counts[status.id]}</span></button>)}
+        <button className={`inbox-tab ${statusTab==='all'?'active':''}`} onClick={()=>setStatusTab('all')}>All<span className="inbox-tab-count">{counts.all}</span></button>
       </div>
-
-      <div className="inbox3">
-        {/* ── list ── */}
-        <div className="inbox-col-list">
-          <div className="inbox-chan-row">
-            {channels.map(ch => (
-              <button key={ch} className={`chan-pill ${channelFilter === ch ? 'active' : ''}`} onClick={() => setChannelFilter(ch)} title={ch === 'all' ? 'All channels' : channelMeta[ch].label}>
-                {ch === 'all' ? 'All' : <ChannelIcon channel={ch} size={16} />}
-              </button>
-            ))}
-          </div>
-          <div className="inbox-scroll">
-            {list.length === 0 && <div className="empty-state"><div className="empty-icon"><InboxIcon size={24} color="var(--t4)" /></div><h4>All clear</h4><p>No {statusTab} conversations on this channel.</p></div>}
-            {list.map(e => (
-              <div key={e.id} className={`conv-row ${selected?.id === e.id ? 'active' : ''} ${e.unread ? 'unread' : ''}`} onClick={() => openConv(e)}>
-                <div className="conv-avatar" style={{ background: e.avatarColor + '22', color: e.avatarColor }}>
-                  {e.initials}
-                  <span className="conv-chan" style={{ background: channelMeta[e.channel]?.color }}><ChannelIcon channel={e.channel} size={10} color="#fff" /></span>
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="flex-between"><span className="conv-name">{e.customerName}</span><span className="conv-time">{new Date(e.lastActivity).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' })}</span></div>
-                  <div className="conv-preview">{e.thread[e.thread.length - 1]?.text}</div>
-                  <div className="conv-meta">
-                    {e.assignedTo ? <span className="conv-assignee">{e.assignedTo.split(' ')[0]}</span> : <span className="conv-unassigned">Unassigned</span>}
-                    {e.unread && <span className="conv-dot" />}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* ── thread ── */}
+      <div className="inbox3"><div className="inbox-col-list"><div className="inbox-chan-row">{channels.map(ch=><button key={ch} className={`chan-pill ${channelFilter===ch?'active':''}`} onClick={()=>setChannelFilter(ch)}>{ch==='all'?'All':<ChannelIcon channel={ch} size={16}/>}</button>)}</div><div className="inbox-scroll">{list.length===0&&<div className="empty-state"><h4>No conversations yet</h4></div>}{list.map(e=><div key={e.id} className={`conv-row ${selected?.id===e.id?'active':''}`} onClick={()=>openConv(e)}><div className="conv-avatar">{e.initials}</div><div><span className="conv-name">{e.customerName}</span><div className="conv-preview">{e.thread.at(-1)?.text||e.subject}</div></div></div>)}</div></div>        {/* â”€â”€ thread â”€â”€ */}
         {selected ? (
           <div className="inbox-col-thread">
             <div className="thread-head">
@@ -142,14 +124,10 @@ export default function Inbox() {
                 <button className="btn btn-secondary btn-sm" onClick={() => setAssignOpen(o => !o)}><UserPlus size={13} /> {selected.assignedTo ? selected.assignedTo.split(' ')[0] : 'Assign'}</button>
                 {assignOpen && (
                   <div className="assign-menu">
-                    {agents.map(a => <button key={a} onClick={() => { assignEnquiry(selected.id, a); setAssignOpen(false); }}>{a}</button>)}
+                    {(staff||[]).map(a => <button key={a} onClick={() => { assignEnquiry(selected.id, a); setAssignOpen(false); }}>{a}</button>)}
                   </div>
                 )}
-                {CONNECTED_CHANNELS.includes(selected.channel) && (
-                  <button className="btn btn-secondary btn-sm" onClick={simulateReply} title="Simulate the customer sending a new message through this channel's live connector">
-                    <MessageSquare size={13} /> Simulate incoming
-                  </button>
-                )}
+
                 {selected.status !== 'pending' && <button className="btn btn-secondary btn-sm" onClick={() => setConversationStatus(selected.id, 'pending')}><Clock3 size={13} /> Snooze</button>}
                 {selected.status !== 'closed'
                   ? <button className="btn btn-secondary btn-sm" onClick={() => setConversationStatus(selected.id, 'closed')}><CheckCircle2 size={13} /> Close</button>
@@ -161,12 +139,15 @@ export default function Inbox() {
               {selected.thread.map((m, i) => (
                 <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: m.dir === 'outbound' ? 'flex-end' : m.dir === 'system' ? 'center' : 'flex-start' }}>
                   <div className={`chat-bubble ${m.dir}`}>{m.text}</div>
-                  {m.dir !== 'system' && <div className="chat-time" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><ChannelIcon channel={m.channel} size={11} /> {m.at}</div>}
+                  {m.dir !== 'system' && <div className="chat-time" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><ChannelIcon channel={m.channel} size={11} /> {m.at} {m.dir==='outbound' && <strong>{m.status || 'unconfirmed'} {m.error}</strong>}</div>}
+                  {m.attachments?.map(a => <Attachment key={a.id} attachment={a} authFetch={authFetch} showToast={showToast} />)}
+                  {user?.role === 'hq_admin' && m.dir === 'outbound' && m.status === 'pending' &&
+                    <PendingMessage message={m} reconcile={reconcileMessage} />}
                 </div>
               ))}
               {selected.notes?.length > 0 && selected.notes.map((n, i) => (
                 <div key={'n' + i} style={{ alignSelf: 'stretch' }}>
-                  <div className="note-bubble"><StickyNote size={12} /> <b>{n.author}</b> · {n.text} <span style={{ color: 'var(--t5)' }}>· {n.at}</span></div>
+                  <div className="note-bubble"><StickyNote size={12} /> <b>{n.author}</b> Â· {n.text} <span style={{ color: 'var(--t5)' }}>Â· {n.at}</span></div>
                 </div>
               ))}
             </div>
@@ -176,17 +157,14 @@ export default function Inbox() {
               <div className="composer-tools">
                 <button className={`ctool ${!noteMode ? 'on' : ''}`} onClick={() => setNoteMode(false)}><MessageSquare size={13} /> Reply</button>
                 <button className={`ctool note ${noteMode ? 'on' : ''}`} onClick={() => setNoteMode(true)}><StickyNote size={13} /> Note</button>
-                <button className="ctool ai" onClick={() => setDraft(aiDraft(selected))}><Sparkles size={13} /> AI draft</button>
-                <div style={{ marginLeft: 'auto', display: 'flex', gap: 6, overflowX: 'auto' }}>
-                  {quickReplies.map(q => <button key={q.label} className="qreply" onClick={() => setDraft(q.text)}>{q.label}</button>)}
+
                 </div>
-              </div>
               <div className={`composer-input ${noteMode ? 'note' : ''}`}>
-                <textarea placeholder={noteMode ? 'Add an internal note (only your team sees this)…' : `Reply to ${selected.customerName} on ${channelMeta[selected.channel]?.label}…`}
+                <textarea placeholder={noteMode ? 'Add an internal note (only your team sees this)â€¦' : `Reply to ${selected.customerName} on ${channelMeta[selected.channel]?.label}â€¦`}
                   value={draft} onChange={e => setDraft(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <button className="btn btn-secondary btn-sm" onClick={() => { createQuote({ enquiryId: selected.id, customerId: selected.customerId, customerName: selected.customerName, vehicle: `${selected.vehicle.make} ${selected.vehicle.model} ${selected.vehicle.year}`.trim(), lines: [] }); navigate('/quotes'); }}><FileText size={13} /> Quote</button>
+                  <button className="btn btn-secondary btn-sm" onClick={() => navigate('/parts-finder', { state: { enquiryId: selected.id } })}><FileText size={13} /> Quote</button>
                   <button className={`btn btn-sm ${noteMode ? 'btn-secondary' : 'btn-primary'}`} onClick={send}><Send size={13} /> {noteMode ? 'Save note' : 'Send'}</button>
                 </div>
               </div>
@@ -194,7 +172,7 @@ export default function Inbox() {
           </div>
         ) : <div className="inbox-col-thread flex-center"><div className="empty-state"><div className="empty-icon"><MessageSquare size={24} color="var(--t4)" /></div><h4>Pick a conversation</h4></div></div>}
 
-        {/* ── contact panel ── */}
+        {/* â”€â”€ contact panel â”€â”€ */}
         {selected && (
           <div className="inbox-col-contact">
             <div className="contact-panel-head">
@@ -203,7 +181,6 @@ export default function Inbox() {
               <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--t4)', marginTop: 2 }}>{channelMeta[selected.channel]?.label} contact</div>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 12 }}>
                 <button className="btn btn-secondary btn-sm" onClick={() => navigate('/contacts')}><User size={13} /> Profile</button>
-                <button className="btn btn-secondary btn-sm" onClick={() => showToast(`Calling ${selected.customerName}…`, 'info')}><Phone size={13} /> Call</button>
               </div>
             </div>
             <div className="contact-panel-body">
@@ -214,7 +191,7 @@ export default function Inbox() {
               <div className="cp-section">
                 <div className="cp-label">Vehicle on file</div>
                 {selected.vehicle.make
-                  ? <div className="cp-value"><Car size={13} color="var(--brand-soft)" /> {selected.vehicle.make} {selected.vehicle.model} {selected.vehicle.year} {selected.vehicle.reg && `· ${selected.vehicle.reg}`}</div>
+                  ? <div className="cp-value"><Car size={13} color="var(--brand-soft)" /> {selected.vehicle.make} {selected.vehicle.model} {selected.vehicle.year} {selected.vehicle.reg && `Â· ${selected.vehicle.reg}`}</div>
                   : <div className="cp-value muted">Not captured yet</div>}
               </div>
               <div className="cp-section">
@@ -229,11 +206,11 @@ export default function Inbox() {
               </div>
               <div className="cp-section">
                 <div className="cp-label">Est. value</div>
-                <div className="cp-value" style={{ fontWeight: 800 }}>{selected.estValue ? 'R ' + selected.estValue.toLocaleString('en-ZA') : '—'}</div>
+                <div className="cp-value" style={{ fontWeight: 800 }}>{selected.estValue ? 'R ' + selected.estValue.toLocaleString('en-ZA') : 'â€”'}</div>
               </div>
               <div className="cp-section">
                 <div className="cp-label">Internal notes ({selected.notes?.length || 0})</div>
-                {selected.notes?.length ? selected.notes.map((n, i) => <div key={i} className="cp-note">{n.text}<span>· {n.author}</span></div>) : <div className="cp-value muted">No notes yet — add one from the composer.</div>}
+                {selected.notes?.length ? selected.notes.map((n, i) => <div key={i} className="cp-note">{n.text}<span>Â· {n.author}</span></div>) : <div className="cp-value muted">No notes yet â€” add one from the composer.</div>}
               </div>
             </div>
           </div>

@@ -8,6 +8,7 @@ import { WhatsAppRealAdapter } from '../src/connectors/whatsapp/realAdapter.js';
 import { EmailRealAdapter } from '../src/connectors/email/realAdapter.js';
 import { FacebookRealAdapter } from '../src/connectors/facebook/realAdapter.js';
 import { InstagramRealAdapter } from '../src/connectors/instagram/realAdapter.js';
+import { OutlookAdapter } from '../src/connectors/outlook/realAdapter.js';
 import {
   whatsappConfigFromEnv, emailConfigFromEnv, facebookConfigFromEnv, instagramConfigFromEnv,
 } from './config.js';
@@ -20,6 +21,48 @@ let warnedWhatsapp = false;
 let warnedEmail = false;
 let warnedFacebook = false;
 let warnedInstagram = false;
+
+// Select credentials by the receiving account bound to the branch.
+export function getSenderAdapter(channel, providerKey) {
+  const types = {
+    whatsapp: [WhatsAppRealAdapter, whatsappConfigFromEnv, 'phoneNumberId'],
+    email: [EmailRealAdapter, emailConfigFromEnv, 'fromAddress'],
+    facebook: [FacebookRealAdapter, facebookConfigFromEnv, 'pageId'],
+    instagram: [InstagramRealAdapter, instagramConfigFromEnv, 'igUserId'],
+  };
+  const entry = types[channel];
+  if (!entry || !providerKey) return null;
+  try {
+    const configured = JSON.parse(process.env.MIDAS_CHANNEL_SENDERS || '{}');
+    const [Adapter, defaults, identity] = entry;
+    const config = configured[channel]?.[providerKey] || defaults();
+    const outlook = channel === 'email' && config.provider === 'outlook';
+    const actual = String(config[outlook ? 'mailbox' : identity] || '');
+    if (!actual || (channel === 'email' ? actual.toLowerCase() : actual) !== providerKey) return null;
+    return new (outlook ? OutlookAdapter : Adapter)({ ...config, fetchImpl: (url, options) => fetch(url, { ...options, signal: AbortSignal.timeout(20000) }) });
+  } catch {
+    return null;
+  }
+}
+
+export function getOutlookSenders() {
+  try {
+    const configured = JSON.parse(process.env.MIDAS_CHANNEL_SENDERS || '{}');
+    return Object.entries(configured.email || {}).filter(([, value]) => value.provider === 'outlook')
+      .map(([key]) => key);
+  } catch {
+    return [];
+  }
+}
+
+export function getWebhookAdapters(channel) {
+  try {
+    const configured = JSON.parse(process.env.MIDAS_CHANNEL_SENDERS || '{}');
+    return Object.keys(configured[channel] || {}).map(key => getSenderAdapter(channel, key)).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
 
 export function getWhatsAppAdapter() {
   if (whatsappAdapter !== undefined) return whatsappAdapter;

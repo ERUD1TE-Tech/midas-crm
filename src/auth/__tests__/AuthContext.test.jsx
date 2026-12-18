@@ -1,134 +1,93 @@
-// src/auth/__tests__/AuthContext.test.jsx — tests the frontend auth flow
-// against a mocked fetch (the real backend is tested end-to-end against a
-// live Postgres in server/__tests__/tenant.test.js instead).
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { AuthProvider, useAuth } from '../AuthContext.jsx';
 
+const staff = { id: 'u1', email: 'staff@example.org', displayName: 'Paarl Staff', role: 'staff', branchId: 'br-paarl' };
 function setup() {
   return renderHook(() => useAuth(), { wrapper: ({ children }) => <AuthProvider>{children}</AuthProvider> });
 }
+function jsonResponse(body, ok = true, status = ok ? 200 : 401) {
+  return { ok, status, json: async () => body };
+}
 
-describe('AuthContext', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    vi.restoreAllMocks();
-  });
+describe('AuthContext cookie sessions', () => {
+  beforeEach(() => { localStorage.clear(); vi.restoreAllMocks(); });
 
-  it('starts with no session', () => {
+  it('starts signed out after the cookie session check', async () => {
+    global.fetch = vi.fn().mockResolvedValue(jsonResponse({}, false));
     const { result } = setup();
+    expect(result.current.checkingSession).toBe(true);
+    await waitFor(() => expect(result.current.checkingSession).toBe(false));
     expect(result.current.session).toBeNull();
     expect(result.current.user).toBeNull();
   });
 
-  it('login() stores the session on success', async () => {
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ token: 'tok-123', user: { id: 'u1', displayName: 'Paarl Staff', role: 'staff', branchId: 'br-paarl' } }),
-    });
+  it('logs in without exposing or persisting the session token to JavaScript', async () => {
+    global.fetch = vi.fn((url) => String(url).includes('/api/auth/login')
+      ? Promise.resolve(jsonResponse({ user: staff }))
+      : String(url).includes('/api/branches/me')
+        ? Promise.resolve(jsonResponse({ role: 'staff', branches: [{ id: 'br-paarl', name: 'Paarl' }] }))
+        : Promise.resolve(jsonResponse({}, false)));
     const { result } = setup();
-
+    await waitFor(() => expect(result.current.checkingSession).toBe(false));
     let success;
-    await act(async () => { success = await result.current.login('staff@paarl.midasconnect.demo', 'demo1234'); });
-
+    await act(async () => { success = await result.current.login('staff@example.org', 'password'); });
     expect(success).toBe(true);
-    expect(result.current.user.branchId).toBe('br-paarl');
-    expect(localStorage.getItem('midas-connect-session-v1')).toContain('br-paarl');
+    expect(result.current.user).toEqual(staff);
+    expect(localStorage.getItem('midas-connect-session-v1')).toBeNull();
+    const [url, options] = global.fetch.mock.calls.find(([path]) => String(path).includes('/api/auth/login'));
+    expect(String(url)).toContain('/api/auth/login');
+    expect(options.credentials).toBe('include');
+    expect(options.headers.Authorization).toBeUndefined();
+    expect(JSON.parse(options.body)).toEqual({ email: 'staff@example.org', password: 'password' });
   });
 
-  it('login() sets an error and does not store a session on failure', async () => {
-    global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({ error: 'invalid email or password' }) });
+  it('sets an error and does not create a session on failed login', async () => {
+    global.fetch = vi.fn((url) => String(url).includes('/api/auth/login')
+      ? Promise.resolve(jsonResponse({ error: 'invalid email or password' }, false))
+      : Promise.resolve(jsonResponse({}, false)));
     const { result } = setup();
-
+    await waitFor(() => expect(result.current.checkingSession).toBe(false));
     let success;
-    await act(async () => { success = await result.current.login('staff@paarl.midasconnect.demo', 'wrong'); });
-
+    await act(async () => { success = await result.current.login('staff@example.org', 'wrong'); });
     expect(success).toBe(false);
     expect(result.current.session).toBeNull();
     expect(result.current.error).toBe('invalid email or password');
   });
 
-  it('logout() clears the session and localStorage', async () => {
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true, json: async () => ({ token: 'tok-123', user: { id: 'u1', displayName: 'X', role: 'staff', branchId: 'br-paarl' } }),
-    });
+  it('restores a valid HttpOnly cookie session on page load', async () => {
+    global.fetch = vi.fn((url) => String(url).includes('/api/auth/session')
+      ? Promise.resolve(jsonResponse({ user: staff }))
+      : Promise.resolve(jsonResponse({ role: 'staff', branches: [{ id: 'br-paarl', name: 'Paarl', region: 'Western Cape' }] })));
     const { result } = setup();
-    await act(async () => { await result.current.login('a@b.com', 'pw'); });
-    expect(result.current.session).not.toBeNull();
+    await waitFor(() => expect(result.current.user).toEqual(staff));
+    expect(result.current.myBranch).toEqual({ id: 'br-paarl', name: 'Paarl', region: 'Western Cape' });
+    expect(global.fetch.mock.calls.every(([, options]) => options.credentials === 'include')).toBe(true);
+  });
 
-    act(() => { result.current.logout(); });
+  it('revokes the server session on logout', async () => {
+    global.fetch = vi.fn((url) => String(url).includes('/api/auth/session')
+      ? Promise.resolve(jsonResponse({ user: staff }))
+      : String(url).includes('/api/branches/me')
+        ? Promise.resolve(jsonResponse({ role: 'staff', branches: [{ id: 'br-paarl' }] }))
+        : Promise.resolve({ ok: true, status: 204 }));
+    const { result } = setup();
+    await waitFor(() => expect(result.current.user).toEqual(staff));
+    await act(async () => { expect(await result.current.logout()).toBe(true); });
     expect(result.current.session).toBeNull();
-    expect(localStorage.getItem('midas-connect-session-v1')).toBeNull();
+    expect(global.fetch.mock.calls.some(([url, options]) => String(url).includes('/api/auth/logout') && options.method === 'POST')).toBe(true);
   });
 
-  it('hydrates a session already in localStorage on mount', async () => {
-    localStorage.setItem('midas-connect-session-v1', JSON.stringify({
-      token: 'tok-existing', user: { id: 'u1', displayName: 'Existing User', role: 'staff', branchId: 'br-bredasdorp' },
-    }));
+  it('does not send bearer tokens and includes cookies on authenticated requests', async () => {
+    global.fetch = vi.fn((url) => String(url).includes('/api/auth/session')
+      ? Promise.resolve(jsonResponse({ user: staff }))
+      : Promise.resolve(jsonResponse([])));
     const { result } = setup();
-    expect(result.current.user.branchId).toBe('br-bredasdorp');
-  });
-
-  it('fetches the real logged-in branch after login, exposed as myBranch — not the mock demo store (regression: 2026-09-09, the UI was showing a hardcoded branch name unrelated to who logged in)', async () => {
-    global.fetch = vi.fn((url) => {
-      if (String(url).includes('/api/auth/login')) {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ token: 'tok-1', user: { id: 'u1', displayName: 'Deon', role: 'staff', branchId: 'br-paarl' } }),
-        });
-      }
-      if (String(url).includes('/api/branches/me')) {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ role: 'staff', branches: [{ id: 'br-paarl', name: 'Midas Paarl', region: 'Western Cape' }] }),
-        });
-      }
-      return Promise.reject(new Error(`unexpected fetch: ${url}`));
-    });
-    const { result } = setup();
-
-    await act(async () => { await result.current.login('staff@paarl.midasconnect.demo', 'demo1234'); });
-    await waitFor(() => expect(result.current.myBranch).not.toBeNull());
-
-    expect(result.current.myBranch).toEqual({ id: 'br-paarl', name: 'Midas Paarl', region: 'Western Cape' });
-  });
-
-  it('exposes no myBranch for hq_admin (network-wide, not a single branch)', async () => {
-    global.fetch = vi.fn((url) => {
-      if (String(url).includes('/api/auth/login')) {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ token: 'tok-1', user: { id: 'u1', displayName: 'HQ Admin', role: 'hq_admin', branchId: null } }),
-        });
-      }
-      if (String(url).includes('/api/branches/me')) {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ role: 'hq_admin', branches: [{ id: 'br-paarl', name: 'Midas Paarl' }, { id: 'br-bredasdorp', name: 'Midas Bredasdorp' }] }),
-        });
-      }
-      return Promise.reject(new Error(`unexpected fetch: ${url}`));
-    });
-    const { result } = setup();
-
-    await act(async () => { await result.current.login('admin@hq.midasconnect.demo', 'demo1234'); });
-    await waitFor(() => expect(result.current.branches).not.toBeNull());
-
-    expect(result.current.myBranch).toBeNull();
-    expect(result.current.branches.branches).toHaveLength(2);
-  });
-
-  it('authFetch attaches the bearer token to requests', async () => {
-    localStorage.setItem('midas-connect-session-v1', JSON.stringify({
-      token: 'tok-abc', user: { id: 'u1', displayName: 'X', role: 'staff', branchId: 'br-paarl' },
-    }));
-    global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ([]) });
-    const { result } = setup();
-
-    await act(async () => { await result.current.authFetch('/api/enquiries'); });
-
-    const [, options] = global.fetch.mock.calls[0];
-    expect(options.headers.Authorization).toBe('Bearer tok-abc');
+    await waitFor(() => expect(result.current.user).toEqual(staff));
+    await act(async () => { await result.current.authFetch('/api/crm'); });
+    const [, options] = global.fetch.mock.calls.at(-1);
+    expect(options.credentials).toBe('include');
+    expect(options.headers.Authorization).toBeUndefined();
   });
 });

@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createHmac } from 'node:crypto';
 import { normalizeWhatsAppInbound, buildWhatsAppSendPayload } from '../whatsapp/normalize.js';
-import { WhatsAppMockAdapter } from '../whatsapp/mockAdapter.js';
 import { WhatsAppRealAdapter } from '../whatsapp/realAdapter.js';
 import { AdapterNotConfiguredError } from '../base/ChannelAdapter.js';
 
@@ -81,27 +80,6 @@ describe('buildWhatsAppSendPayload', () => {
   });
 });
 
-describe('WhatsAppMockAdapter', () => {
-  it('round-trips a full send + inbound-simulate cycle', async () => {
-    const adapter = new WhatsAppMockAdapter();
-
-    const sendResult = await adapter.sendMessage({ to: '27821234567', text: 'Your quote is ready' });
-    expect(sendResult.status).toBe('sent');
-    expect(sendResult.providerMessageId).toMatch(/^wamid\.MOCK/);
-
-    const inbound = adapter.simulateInbound({ from: '27821234567', text: 'Thanks, confirming order' });
-    expect(inbound).toHaveLength(1);
-    expect(inbound[0].text).toBe('Thanks, confirming order');
-    expect(inbound[0].contactExternalId).toBe('27821234567');
-  });
-
-  it('fails gracefully (not throws) on a missing recipient', async () => {
-    const adapter = new WhatsAppMockAdapter();
-    const result = await adapter.sendMessage({ to: '', text: 'hi' });
-    expect(result.status).toBe('failed');
-  });
-});
-
 describe('WhatsAppRealAdapter', () => {
   it('throws AdapterNotConfiguredError when credentials are missing', () => {
     expect(() => new WhatsAppRealAdapter({})).toThrow(AdapterNotConfiguredError);
@@ -124,7 +102,7 @@ describe('WhatsAppRealAdapter', () => {
 
     expect(result).toEqual({ providerMessageId: 'wamid.REAL123', status: 'sent' });
     const [url, opts] = fetchImpl.mock.calls[0];
-    expect(url).toBe('https://graph.facebook.com/v21.0/106540352242922/messages');
+    expect(url).toBe('https://graph.facebook.com/v25.0/106540352242922/messages');
     expect(opts.headers.Authorization).toBe('Bearer tok');
     expect(JSON.parse(opts.body)).toEqual({
       messaging_product: 'whatsapp', recipient_type: 'individual',
@@ -163,5 +141,28 @@ describe('WhatsAppRealAdapter', () => {
 
     expect(adapter.verifyWebhook({ signatureHeader: validSig, rawBody })).toBe(true);
     expect(adapter.verifyWebhook({ signatureHeader: 'sha256=deadbeef', rawBody })).toBe(false);
+  });
+});
+
+describe('whatsapp media + templates', () => {
+  it('extracts media (photo) + the contact name from a webhook', () => {
+    const payload = { entry: [{ changes: [{ field: 'messages', value: {
+      metadata: { phone_number_id: '106540352242922' },
+      contacts: [{ profile: { name: 'Sheena Nelson' }, wa_id: '16505551234' }],
+      messages: [{ from: '16505551234', id: 'wamid.img', timestamp: '1749416383',
+        type: 'image', image: { id: 'MEDIA1', mime_type: 'image/jpeg', link: 'https://cdn/m1', caption: 'my part' } }],
+    } }] }] };
+    const [msg] = normalizeWhatsAppInbound(payload);
+    expect(msg.contactName).toBe('Sheena Nelson');
+    expect(msg.media).toEqual([{ type: 'image', mime: 'image/jpeg', url: 'https://cdn/m1', id: 'MEDIA1', caption: 'my part', filename: null }]);
+  });
+
+  it('builds an approved-template send payload (after the 24h window)', () => {
+    const body = buildWhatsAppSendPayload({ to: '27821234567', template: { name: 'appointment_reminder', language: 'en_GB' } });
+    expect(body).toEqual({
+      messaging_product: 'whatsapp', recipient_type: 'individual', to: '27821234567',
+      type: 'template',
+      template: { name: 'appointment_reminder', language: { code: 'en_GB' } },
+    });
   });
 });

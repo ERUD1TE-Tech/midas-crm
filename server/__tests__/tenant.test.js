@@ -12,6 +12,7 @@ import { createApp } from '../app.js';
 import { getPool, withTenantContext, closePool } from '../db/pool.js';
 
 const DEMO_PASSWORD = 'demo1234';
+const cookieFor = (response) => response.headers['set-cookie'][0].split(';')[0];
 
 process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgres://midas_app:midas@localhost:5432/midas_connect';
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-secret-not-for-production';
@@ -40,7 +41,7 @@ describe.runIf(dbAvailable)('multi-tenant login + RLS-enforced data access (real
     expect(loginRes.body.user.branchId).toBe('br-paarl');
 
     const enqRes = await request(app).get('/api/enquiries')
-      .set('Authorization', `Bearer ${loginRes.body.token}`);
+      .set('Cookie', cookieFor(loginRes));
     expect(enqRes.status).toBe(200);
     expect(enqRes.body.length).toBeGreaterThan(0);
     expect(enqRes.body.every((e) => e.branch_id === 'br-paarl')).toBe(true);
@@ -53,7 +54,7 @@ describe.runIf(dbAvailable)('multi-tenant login + RLS-enforced data access (real
     expect(loginRes.status).toBe(200);
 
     const enqRes = await request(app).get('/api/enquiries')
-      .set('Authorization', `Bearer ${loginRes.body.token}`);
+      .set('Cookie', cookieFor(loginRes));
     expect(enqRes.body.every((e) => e.branch_id === 'br-bredasdorp')).toBe(true);
     // The two tenants' data is genuinely different, not just both empty.
     expect(enqRes.body.some((e) => e.branch_id === 'br-paarl')).toBe(false);
@@ -79,7 +80,7 @@ describe.runIf(dbAvailable)('multi-tenant login + RLS-enforced data access (real
     expect(loginRes.body.user.role).toBe('hq_admin');
 
     const enqRes = await request(app).get('/api/enquiries')
-      .set('Authorization', `Bearer ${loginRes.body.token}`);
+      .set('Cookie', cookieFor(loginRes));
     const branchesSeen = new Set(enqRes.body.map((e) => e.branch_id));
     expect(branchesSeen.has('br-paarl')).toBe(true);
     expect(branchesSeen.has('br-bredasdorp')).toBe(true);
@@ -91,7 +92,7 @@ describe.runIf(dbAvailable)('multi-tenant login + RLS-enforced data access (real
     const loginRes = await request(app).post('/api/auth/login')
       .send({ email: 'admin@hq.midasconnect.demo', password: DEMO_PASSWORD });
     const enqRes = await request(app).get('/api/enquiries?branchId=br-midrand')
-      .set('Authorization', `Bearer ${loginRes.body.token}`);
+      .set('Cookie', cookieFor(loginRes));
     expect(enqRes.body.every((e) => e.branch_id === 'br-midrand')).toBe(true);
   });
 

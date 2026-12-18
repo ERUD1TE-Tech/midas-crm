@@ -1,6 +1,6 @@
 import React from 'react';
-import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from '../AuthContext.jsx';
 import RequireAuth from '../RequireAuth.jsx';
@@ -19,19 +19,20 @@ function renderAt(path) {
 }
 
 describe('RequireAuth', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => { localStorage.clear(); vi.restoreAllMocks(); });
 
-  it('redirects to /login when there is no session', () => {
+  it('redirects to /login when there is no server session', async () => {
+    global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({}) });
     renderAt('/');
-    expect(screen.getByText('Login Page')).toBeTruthy();
+    expect(await screen.findByText('Login Page')).toBeTruthy();
     expect(screen.queryByText('Protected Dashboard')).toBeNull();
   });
 
-  it('renders the protected content when a session exists', () => {
-    localStorage.setItem('midas-connect-session-v1', JSON.stringify({
-      token: 'tok', user: { id: 'u1', displayName: 'X', role: 'staff', branchId: 'br-paarl' },
-    }));
+  it('renders protected content after the server confirms a cookie session', async () => {
+    global.fetch = vi.fn((url) => String(url).includes('/api/auth/session')
+      ? Promise.resolve({ ok: true, json: async () => ({ user: { id: 'u1', displayName: 'X', role: 'staff', branchId: 'br-paarl' } }) })
+      : Promise.resolve({ ok: true, json: async () => ({ role: 'staff', branches: [{ id: 'br-paarl' }] }) }));
     renderAt('/');
-    expect(screen.getByText('Protected Dashboard')).toBeTruthy();
+    expect(await screen.findByText('Protected Dashboard')).toBeTruthy();
   });
 });

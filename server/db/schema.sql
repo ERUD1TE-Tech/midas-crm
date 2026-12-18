@@ -24,12 +24,24 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash  TEXT NOT NULL,
   display_name   TEXT NOT NULL,
   role           TEXT NOT NULL CHECK (role IN ('staff', 'hq_admin')),
+  is_active      BOOLEAN NOT NULL DEFAULT true,
   -- hq_admin rows may have a NULL branch_id (network-wide access, see the
   -- hq_admin RLS policies below); staff rows must always have one.
   branch_id      TEXT REFERENCES branches(id),
   created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT staff_requires_branch CHECK (role != 'staff' OR branch_id IS NOT NULL)
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true;
+
+CREATE TABLE IF NOT EXISTS auth_sessions (
+  id         TEXT PRIMARY KEY,
+  user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  branch_id  TEXT REFERENCES branches(id),
+  expires_at TIMESTAMPTZ NOT NULL,
+  revoked_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS auth_sessions_user ON auth_sessions(user_id, expires_at);
 
 CREATE TABLE IF NOT EXISTS customers (
   id            TEXT PRIMARY KEY,
@@ -241,3 +253,120 @@ CREATE POLICY tenant_isolation_message_templates ON message_templates
 GRANT SELECT, INSERT, UPDATE, DELETE ON customers, enquiries, customer_messages, message_attachments, message_templates TO midas_app;
 GRANT SELECT ON branches, users TO midas_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO midas_app;
+
+-- Branch-owned documents retain UI-specific fields. Identity and links are relational.
+ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS details jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS details jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE customer_messages DROP CONSTRAINT IF EXISTS customer_messages_status_check;
+ALTER TABLE customer_messages ADD CONSTRAINT customer_messages_status_check CHECK(status IN ('pending','received','sent','failed','delivered','read'));
+ALTER TABLE customer_messages ADD COLUMN IF NOT EXISTS error text;
+ALTER TABLE customer_messages ADD COLUMN IF NOT EXISTS request_key text;
+ALTER TABLE customer_messages ADD COLUMN IF NOT EXISTS enquiry_id text;
+ALTER TABLE customer_messages ADD COLUMN IF NOT EXISTS source_provider_key text;
+ALTER TABLE message_attachments ADD COLUMN IF NOT EXISTS content bytea;
+CREATE UNIQUE INDEX IF NOT EXISTS send_once ON customer_messages(branch_id,request_key);
+CREATE UNIQUE INDEX IF NOT EXISTS tenant_customer ON customers(branch_id,id);
+CREATE UNIQUE INDEX IF NOT EXISTS tenant_enquiry ON enquiries(branch_id,id);
+CREATE UNIQUE INDEX IF NOT EXISTS tenant_message ON customer_messages(branch_id,id);
+DO $$ BEGIN
+ IF NOT EXISTS (SELECT FROM pg_constraint WHERE conname='tenant_message_customer') THEN
+ ALTER TABLE customer_messages ADD CONSTRAINT tenant_message_customer FOREIGN KEY(branch_id,customer_id) REFERENCES customers(branch_id,id);
+ ALTER TABLE enquiries ADD CONSTRAINT tenant_enquiry_customer FOREIGN KEY(branch_id,customer_id) REFERENCES customers(branch_id,id);
+ ALTER TABLE customer_messages ADD CONSTRAINT tenant_message_enquiry FOREIGN KEY(branch_id,enquiry_id) REFERENCES enquiries(branch_id,id);
+ ALTER TABLE message_attachments ADD CONSTRAINT tenant_attachment FOREIGN KEY(branch_id,message_id) REFERENCES customer_messages(branch_id,id) ON DELETE CASCADE;
+ END IF;
+END $$;
+
+CREATE TABLE IF NOT EXISTS quotes (
+ branch_id text NOT NULL REFERENCES branches, id text NOT NULL, customer_id text NOT NULL,
+ enquiry_id text, data jsonb NOT NULL, PRIMARY KEY(branch_id,id),
+ FOREIGN KEY(branch_id,customer_id) REFERENCES customers(branch_id,id),
+ FOREIGN KEY(branch_id,enquiry_id) REFERENCES enquiries(branch_id,id)
+);
+CREATE TABLE IF NOT EXISTS quote_lines (
+ branch_id text NOT NULL, quote_id text NOT NULL, position int NOT NULL, data jsonb NOT NULL,
+ PRIMARY KEY(branch_id,quote_id,position), FOREIGN KEY(branch_id,quote_id) REFERENCES quotes
+);
+CREATE TABLE IF NOT EXISTS orders (
+ branch_id text NOT NULL, id text NOT NULL, quote_id text NOT NULL, data jsonb NOT NULL,
+ PRIMARY KEY(branch_id,id), UNIQUE(branch_id,quote_id), FOREIGN KEY(branch_id,quote_id) REFERENCES quotes
+);
+CREATE TABLE IF NOT EXISTS catalogue (
+ branch_id text NOT NULL REFERENCES branches, id text NOT NULL, data jsonb NOT NULL, PRIMARY KEY(branch_id,id)
+);
+CREATE TABLE IF NOT EXISTS stock (
+ branch_id text NOT NULL, part_id text NOT NULL, qty int NOT NULL CHECK(qty>=0),
+ PRIMARY KEY(branch_id,part_id), FOREIGN KEY(branch_id,part_id) REFERENCES catalogue
+);
+CREATE TABLE IF NOT EXISTS settings (
+ branch_id text PRIMARY KEY REFERENCES branches, data jsonb NOT NULL
+);
+CREATE TABLE IF NOT EXISTS outlook_sync (
+ branch_id text NOT NULL REFERENCES branches, provider_key text NOT NULL,
+ cursor_url text, lease_id text, lease_until timestamptz,
+ PRIMARY KEY(branch_id,provider_key)
+);
+CREATE TABLE IF NOT EXISTS hq_audit (
+ actor text NOT NULL, operation text NOT NULL, scope text, logged_at timestamptz DEFAULT now()
+);
+REVOKE ALL ON hq_audit FROM midas_app;
+GRANT INSERT ON hq_audit TO midas_app;
+DO $$
+DECLARE t text; predicate text;
+BEGIN
+ FOREACH t IN ARRAY ARRAY['branches','users','auth_sessions','channel_bindings','quotes','quote_lines','orders','catalogue','stock','settings','outlook_sync'] LOOP
+   predicate := format('(%I=current_setting(''app.current_branch_id'',true) OR current_setting(''app.is_hq_admin'',true)=''true'')',
+      CASE WHEN t='branches' THEN 'id' ELSE 'branch_id' END);
+   EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY',t);
+   EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY',t);
+   EXECUTE format('DROP POLICY IF EXISTS tenant_scope ON %I',t);
+   EXECUTE format('CREATE POLICY tenant_scope ON %I USING (%s) WITH CHECK (%s)',t,predicate,predicate);
+   EXECUTE format('REVOKE ALL ON %I FROM midas_app',t);
+   EXECUTE format('GRANT SELECT ON %I TO midas_app',t);
+   IF t NOT IN ('users','channel_bindings') THEN
+     EXECUTE format('GRANT INSERT,UPDATE ON %I TO midas_app',t);
+   END IF;
+ END LOOP;
+END $$;
+DROP POLICY IF EXISTS login_lookup ON users;
+CREATE POLICY login_lookup ON users FOR SELECT USING(
+ email=nullif(current_setting('app.login_email',true),'')
+ OR id::text=nullif(current_setting('app.session_user_id',true),''));
+DROP POLICY IF EXISTS session_self ON auth_sessions;
+CREATE POLICY session_self ON auth_sessions FOR ALL
+ USING(user_id::text=nullif(current_setting('app.session_user_id',true),''))
+ WITH CHECK(user_id::text=nullif(current_setting('app.session_user_id',true),''));
+DROP POLICY IF EXISTS provider_lookup ON channel_bindings;
+CREATE POLICY provider_lookup ON channel_bindings FOR SELECT USING(
+ provider_key=nullif(current_setting('app.provider_key',true),'') AND channel=current_setting('app.channel',true));
+
+
+-- An enquiry is the conversation aggregate. Link legacy history and future webhooks.
+CREATE OR REPLACE FUNCTION link_conversation() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE legacy_id text;
+BEGIN
+ IF NEW.enquiry_id IS NULL THEN
+   legacy_id := 'thread-' || md5(json_build_array(NEW.branch_id, NEW.channel,
+     coalesce(NEW.contact_external_id,NEW.customer_id,NEW.id::text))::text);
+   IF NEW.source_provider_key IS NULL OR (
+     (SELECT count(*) FROM channel_bindings WHERE branch_id=NEW.branch_id AND channel=NEW.channel)=1
+     AND EXISTS(SELECT 1 FROM enquiries WHERE id=legacy_id AND branch_id=NEW.branch_id)
+   ) THEN
+     NEW.enquiry_id := legacy_id;
+   ELSE
+     NEW.enquiry_id := 'thread-' || md5(json_build_array(NEW.branch_id, NEW.channel, NEW.source_provider_key,
+       coalesce(NEW.contact_external_id,NEW.customer_id,NEW.id::text))::text);
+   END IF;
+   INSERT INTO enquiries(id,branch_id,customer_id,customer_name,channel,subject,created_at,details)
+   VALUES(NEW.enquiry_id,NEW.branch_id,NEW.customer_id,coalesce(NEW.contact_name,NEW.contact_external_id,'Unknown'),
+     NEW.channel,left(NEW.text,160),NEW.created_at,jsonb_build_object('unread',NEW.direction='in'))
+   ON CONFLICT(id) DO UPDATE SET details=enquiries.details || '{"unread":true}',status='open'
+     WHERE NEW.direction='in';
+ END IF;
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS attach_conversation ON customer_messages;
+CREATE TRIGGER attach_conversation BEFORE INSERT OR UPDATE OF enquiry_id ON customer_messages
+ FOR EACH ROW EXECUTE FUNCTION link_conversation();
+UPDATE customer_messages SET enquiry_id=NULL WHERE enquiry_id IS NULL;
+CREATE INDEX IF NOT EXISTS conversation_history ON customer_messages(branch_id,enquiry_id,created_at);

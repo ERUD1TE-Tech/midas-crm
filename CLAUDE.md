@@ -205,6 +205,12 @@ hooks → deterministic enforcement. permissions → authority boundaries. tests
 executable constraints. `docs/` → detailed reference. source/configuration →
 implementation truth. Do not duplicate the same instruction across layers unless
 deliberate.
+The user-level `max-efficiency-kernel` Skill holds concrete "how much process"
+mechanics (complexity-tier ladder, tool-selection hierarchy, debugging
+pipeline, stop conditions, effort-escalation order) that supplement this
+file's authority/evidence/verification model without duplicating it — consult
+it when scoping a non-trivial task's process or choosing between tools.
+
 Deeper project knowledge (harness architecture, agent/skill/hook engineering
 standards, verification standard, security/trust model, failure-classification
 detail, evaluation system, implementation roadmap, session bootstrap, capability

@@ -1,157 +1,38 @@
-// src/pages/Dashboard.jsx — Respond.io-style snapshot for Midas Bredasdorp
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Inbox, Clock, CheckCircle2, ArrowRight, MessageSquare, TrendingUp, TrendingDown } from 'lucide-react';
-import { channelMeta } from '../data/enquiries';
+import { ArrowRight, CheckCircle2, Clock, Inbox, MessageSquare } from 'lucide-react';
+import { channelMeta } from '../config/channels';
 import { useMidas } from '../context/MidasContext';
 import { useAuth } from '../auth/AuthContext';
 import ChannelIcon from '../components/ChannelIcon';
 
-// Tiny inline sparkline — deterministic per-tile 7-point trend
-function Sparkline({ points, color }) {
-  const w = 72, h = 30, max = Math.max(...points), min = Math.min(...points);
-  const span = max - min || 1;
-  const step = w / (points.length - 1);
-  const coords = points.map((p, i) => [i * step, h - ((p - min) / span) * (h - 4) - 2]);
-  const line = coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-  const area = `0,${h} ${line} ${w},${h}`;
-  const id = 'sg' + color.replace(/[^a-z0-9]/gi, '');
-  return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="kpi-spark" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.35" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <polygon points={area} fill={`url(#${id})`} />
-      <polyline points={line} fill="none" stroke={color} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx={coords[coords.length - 1][0]} cy={coords[coords.length - 1][1]} r="2.4" fill={color} />
-    </svg>
-  );
-}
-
-const channels = [
-  { key: 'whatsapp', label: 'WhatsApp Business' },
-  { key: 'facebook', label: 'Facebook Messenger' },
-  { key: 'instagram', label: 'Instagram DM' },
-  { key: 'tiktok', label: 'TikTok' },
-  { key: 'email', label: 'Email' },
-  { key: 'webchat', label: 'Website Chat' },
-];
-
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { enquiries, showToast } = useMidas();
+  const { enquiries = [], channelStatus = {} } = useMidas();
   const { user, myBranch } = useAuth();
   const greetingName = user?.role === 'hq_admin' ? 'MIDAS HQ' : (myBranch?.name || user?.displayName || 'there');
-
-  const open = enquiries.filter(e => e.status === 'open');
-  const pending = enquiries.filter(e => e.status === 'pending');
-  const unassigned = enquiries.filter(e => !e.assignedTo && e.status !== 'closed');
-  const needReply = enquiries.filter(e => e.status !== 'closed' && e.thread[e.thread.length - 1]?.dir === 'inbound');
-
+  const open = enquiries.filter((item) => item.status === 'open');
+  const pending = enquiries.filter((item) => item.status === 'pending');
+  const needReply = enquiries.filter((item) => item.status !== 'closed' && item.thread?.at(-1)?.dir === 'inbound');
+  const responseTimes = enquiries.flatMap((item) => {
+    const inbound = item.thread?.find((message) => message.dir === 'inbound');
+    const reply = inbound && item.thread.find((message) => message.dir === 'outbound' && ['sent', 'delivered', 'read'].includes(message.status) && new Date(message.at) >= new Date(inbound.at));
+    const minutes = reply && (new Date(reply.at) - new Date(inbound.at)) / 60000;
+    return Number.isFinite(minutes) && minutes >= 0 ? [minutes] : [];
+  });
+  const average = responseTimes.length ? `${Math.round(responseTimes.reduce((sum, value) => sum + value, 0) / responseTimes.length)}m` : '—';
+  const channels = [...new Set([...Object.keys(channelStatus), ...enquiries.map((item) => item.channel)])].filter((key) => channelMeta[key]);
+  const configured = (key) => channelStatus[key]?.bound > 0 && channelStatus[key].configured === channelStatus[key].bound;
   const kpis = [
-    { label: 'Open conversations', value: open.length, sub: `${unassigned.length} unassigned`, icon: Inbox, color: '#F5631E', trend: +12, spark: [4, 6, 5, 7, 6, 8, open.length || 8], to: '/inbox' },
-    { label: 'Awaiting your reply', value: needReply.length, sub: 'oldest 14m ago', icon: MessageSquare, color: '#E05252', trend: -8, invert: true, spark: [9, 7, 8, 6, 7, 5, needReply.length || 7], to: '/inbox' },
-    { label: 'Snoozed / pending', value: pending.length, sub: 'due today', icon: Clock, color: '#D8973E', trend: 0, spark: [3, 2, 3, 2, 3, 2, pending.length || 2], to: '/inbox' },
-    { label: 'Avg first response', value: '3m', sub: 'target under 5m', icon: CheckCircle2, color: '#63B37A', trend: -21, invert: true, spark: [8, 7, 6, 5, 4, 4, 3], to: '/reports' },
+    { label: 'Open conversations', value: open.length, sub: `${open.filter((item) => !item.assignedTo).length} unassigned`, icon: Inbox, color: '#F5631E', to: '/inbox' },
+    { label: 'Awaiting a reply', value: needReply.length, sub: 'Based on latest message direction', icon: MessageSquare, color: '#E05252', to: '/inbox' },
+    { label: 'Pending conversations', value: pending.length, sub: 'Currently marked pending', icon: Clock, color: '#D8973E', to: '/inbox' },
+    { label: 'Average first response', value: average, sub: `${responseTimes.length} conversations with a recorded reply`, icon: CheckCircle2, color: '#63B37A', to: '/reports' },
   ];
-
-  return (
-    <div className="page">
-      <div className="pane-hero">
-        <div className="pane-hero-content">
-          <h3>Good morning, {greetingName} 👋</h3>
-          <p>Every message from your customers — WhatsApp, Facebook, Instagram, TikTok, email and your website — lands right here. Reply from one place, and never let a sale slip through the cracks.</p>
-          <p style={{ marginTop: 8, color: 'var(--brand-soft)', fontWeight: 700, fontStyle: 'italic' }}>For the love of cars.</p>
-        </div>
-        <div className="pane-channels">
-          {channels.slice(0, 6).map(ch => (
-            <div key={ch.key} className="tooltip-wrap" onClick={() => navigate('/inbox')}>
-              <div className="pane-ch-icon" style={{ background: channelMeta[ch.key].color + '22', border: `1px solid ${channelMeta[ch.key].color}44` }}>
-                <ChannelIcon channel={ch.key} size={20} />
-                <span className="live-dot" />
-              </div>
-              <div className="tooltip">{ch.label} — connected</div>
-            </div>
-          ))}
-        </div>
-        <button className="btn btn-primary btn-sm" onClick={() => navigate('/inbox')}>Open Inbox <ArrowRight size={12} /></button>
-      </div>
-
-      <div className="kpi-grid">
-        {kpis.map(k => {
-          // "good" direction: for reply-time / waiting metrics a drop is good (invert)
-          const good = k.invert ? k.trend < 0 : k.trend > 0;
-          const trendCls = k.trend === 0 ? 'flat' : good ? 'up' : 'down';
-          const TrendIcon = k.trend === 0 ? null : k.trend > 0 ? TrendingUp : TrendingDown;
-          return (
-            <div key={k.label} className="kpi-card pointer" style={{ '--kpi-color': k.color, '--kpi-color-bg': k.color + '22' }} onClick={() => navigate(k.to)}>
-              <div className="kpi-icon"><k.icon size={18} color={k.color} /></div>
-              <div className="kpi-main">
-                <div className="kpi-value-row">
-                  <span className="kpi-value">{k.value}</span>
-                  {k.trend !== 0 && (
-                    <span className={`kpi-trend ${trendCls}`}>{TrendIcon && <TrendIcon size={11} />}{Math.abs(k.trend)}%</span>
-                  )}
-                </div>
-                <div className="kpi-label">{k.label}</div>
-                <div className="kpi-sub">{k.sub}</div>
-              </div>
-              <Sparkline points={k.spark} color={k.color} />
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="grid-2 mt-20">
-        {/* needs a reply */}
-        <div className="glass-widget">
-          <div className="widget-header">
-            <div className="widget-title"><span className="dot" /> Waiting for a reply</div>
-            <button className="btn btn-ghost btn-sm" onClick={() => navigate('/inbox')}>Open Inbox <ArrowRight size={12} /></button>
-          </div>
-          <div className="activity-feed">
-            {needReply.slice(0, 6).map(e => (
-              <div key={e.id} className="activity-item" onClick={() => navigate('/inbox')}>
-                <div className="conv-avatar" style={{ width: 34, height: 34, fontSize: 11, background: e.avatarColor + '22', color: e.avatarColor }}>
-                  {e.initials}<span className="conv-chan" style={{ background: channelMeta[e.channel]?.color }}><ChannelIcon channel={e.channel} size={10} color="#fff" /></span>
-                </div>
-                <div className="activity-body">
-                  <div className="name">{e.customerName}</div>
-                  <div className="msg">{e.thread[e.thread.length - 1]?.text}</div>
-                  <div style={{ fontSize: 11, color: 'var(--t5)', marginTop: 3 }}>{new Date(e.lastActivity).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' })} · {e.assignedTo ? e.assignedTo.split(' ')[0] : 'Unassigned'}</div>
-                </div>
-              </div>
-            ))}
-            {needReply.length === 0 && <div className="empty-state"><div className="empty-icon"><CheckCircle2 size={24} color="var(--success)" /></div><h4>Inbox zero 🎉</h4><p>No customers waiting right now.</p></div>}
-          </div>
-        </div>
-
-        {/* channel status */}
-        <div className="glass-widget">
-          <div className="widget-header">
-            <div className="widget-title"><MessageSquare size={14} color="var(--brand)" /> Connected channels</div>
-            <button className="btn btn-ghost btn-sm" onClick={() => navigate('/settings')}>Manage <ArrowRight size={12} /></button>
-          </div>
-          <div style={{ padding: '6px 0' }}>
-            {channels.map(ch => {
-              const count = enquiries.filter(e => e.channel === ch.key).length;
-              return (
-                <div key={ch.key} style={{ padding: '11px 20px', borderBottom: '1px solid var(--b1)', display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer' }} onClick={() => navigate('/inbox')}>
-                  <span style={{ width: 32, height: 32, borderRadius: 8, background: channelMeta[ch.key].color + '1e', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><ChannelIcon channel={ch.key} size={18} /></span>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--t1)' }}>{ch.label}</div>
-                    <div style={{ fontSize: 11, color: 'var(--t5)' }} className="tnum">{count} conversation{count !== 1 ? 's' : ''}</div>
-                  </div>
-                  <span className="connection-status connected"><span className="connection-status-dot" /> Live</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  return <div className="page">
+    <div className="pane-hero"><div className="pane-hero-content"><h3>Good morning, {greetingName} 👋</h3><p>Current branch conversation activity from the CRM.</p><p style={{ marginTop: 8, color: 'var(--brand-soft)', fontWeight: 700, fontStyle: 'italic' }}>For the love of cars.</p></div><div className="pane-channels">{channels.map((key) => <div key={key} className="tooltip-wrap" onClick={() => navigate('/inbox')}><div className="pane-ch-icon" style={{ background: `${channelMeta[key].color}22`, border: `1px solid ${channelMeta[key].color}44` }}><ChannelIcon channel={key} size={20} />{configured(key) && <span className="live-dot" />}</div><div className="tooltip">{channelMeta[key].label} · {configured(key) ? 'configured' : 'setup needed'}</div></div>)}</div><button className="btn btn-primary btn-sm" onClick={() => navigate('/inbox')}>Open Inbox <ArrowRight size={12} /></button></div>
+    <div className="kpi-grid">{kpis.map((item) => <div key={item.label} className="kpi-card pointer" style={{ '--kpi-color': item.color, '--kpi-color-bg': `${item.color}22` }} onClick={() => navigate(item.to)}><div className="kpi-icon"><item.icon size={18} color={item.color} /></div><div className="kpi-main"><div className="kpi-value-row"><span className="kpi-value">{item.value}</span></div><div className="kpi-label">{item.label}</div><div className="kpi-sub">{item.sub}</div></div></div>)}</div>
+    <div className="grid-2 mt-20"><section className="glass-widget"><div className="widget-header"><div className="widget-title"><span className="dot" /> Waiting for a reply</div><button className="btn btn-ghost btn-sm" onClick={() => navigate('/inbox')}>Open Inbox <ArrowRight size={12} /></button></div><div className="activity-feed">{needReply.slice(0, 6).map((item) => <div key={item.id} className="activity-item" onClick={() => navigate('/inbox')}><div className="conv-avatar" style={{ width: 34, height: 34, fontSize: 11, background: `${item.avatarColor || '#777'}22`, color: item.avatarColor || '#777' }}>{item.initials}<span className="conv-chan" style={{ background: channelMeta[item.channel]?.color }}><ChannelIcon channel={item.channel} size={10} color="#fff" /></span></div><div className="activity-body"><div className="name">{item.customerName}</div><div className="msg">{item.thread?.at(-1)?.text}</div><div style={{ fontSize: 11, color: 'var(--t5)', marginTop: 3 }}>{item.assignedTo || 'Unassigned'}</div></div></div>)}{!needReply.length && <div className="empty-state"><div className="empty-icon"><CheckCircle2 size={24} color="var(--success)" /></div><h4>No conversations awaiting a reply</h4></div>}</div></section>
+    <section className="glass-widget"><div className="widget-header"><div className="widget-title"><MessageSquare size={14} color="var(--brand)" /> Channel activity</div><button className="btn btn-ghost btn-sm" onClick={() => navigate('/settings')}>Settings <ArrowRight size={12} /></button></div><div style={{ padding: '6px 0' }}>{channels.map((key) => { const count = enquiries.filter((item) => item.channel === key).length; return <div key={key} style={{ padding: '11px 20px', borderBottom: '1px solid var(--b1)', display: 'flex', alignItems: 'center', gap: 12 }}><span style={{ width: 32, height: 32, borderRadius: 8, background: `${channelMeta[key].color}1e`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><ChannelIcon channel={key} size={18} /></span><div style={{ flex: 1 }}><div style={{ fontSize: 13, fontWeight: 600, color: 'var(--t1)' }}>{channelMeta[key].label}</div><div style={{ fontSize: 11, color: 'var(--t5)' }}>{count} conversation{count === 1 ? '' : 's'}</div></div><span className={`connection-status ${configured(key) ? 'connected' : 'pending'}`}><span className="connection-status-dot" />{configured(key) ? 'Configured' : 'Setup needed'}</span></div>; })}{!channels.length && <div className="empty-state"><h4>No channel activity yet</h4><p>Channel activity appears when conversations arrive.</p></div>}</div></section></div>
+  </div>;
 }

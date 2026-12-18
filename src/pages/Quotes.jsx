@@ -2,8 +2,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FileText, Send, CheckCircle2, X, ArrowRight, Building2, Car, Printer } from 'lucide-react';
-import { quoteTotal } from '../data/quotes';
-import { branchMap } from '../data/branches';
+import { quoteTotal } from '../utils/quoteTotal';
+
 import { useMidas } from '../context/MidasContext';
 import QuotePrint from '../components/QuotePrint';
 
@@ -16,7 +16,8 @@ const statusMeta = {
 
 export default function Quotes() {
   const navigate = useNavigate();
-  const { quotes, scope, setQuoteStatus, convertQuoteToOrder } = useMidas();
+  const { branches, quotes, scope, setQuoteStatus, convertQuoteToOrder } = useMidas();
+  const branchMap=Object.fromEntries(branches.map(b=>[b.id,b]));
   const scoped = scope(quotes);
   const [open, setOpen] = useState(null);
   const [printQuote, setPrintQuote] = useState(null);
@@ -55,7 +56,7 @@ export default function Quotes() {
                   <td className="td-primary mono">{quote.id}</td>
                   <td>{quote.customerName}</td>
                   <td style={{ color: 'var(--t3)' }}><Car size={12} style={{ verticalAlign: -1, marginRight: 4 }} />{quote.vehicle}</td>
-                  <td style={{ color: 'var(--t4)' }}>{branchMap[quote.branchId]?.code}</td>
+                  <td style={{ color: 'var(--t4)' }}>{branchMap[quote.branchId]?.name}</td>
                   <td>{quote.lines.length}</td>
                   <td className="td-primary">R {total.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
                   <td><span className={`badge ${statusMeta[quote.status]?.cls}`}>{statusMeta[quote.status]?.label}</span></td>
@@ -114,7 +115,7 @@ export default function Quotes() {
             ); })()}
 
             <div style={{ display: 'flex', gap: 10, marginTop: 22, flexWrap: 'wrap' }}>
-              <button className="btn btn-secondary" onClick={() => { setQuoteStatus(q.id, 'sent'); }}><Send size={14} /> Send to customer</button>
+              <button className="btn btn-secondary" onClick={() => { setQuoteStatus(q.id, 'sent'); }}><Send size={14} /> Mark as sent</button>
               <button className="btn btn-secondary" onClick={() => setQuoteStatus(q.id, 'accepted')}><CheckCircle2 size={14} /> Mark accepted</button>
               <button className="btn btn-secondary" onClick={() => doPrint(q)}><Printer size={14} /> Print / PDF</button>
               {q.status === 'accepted' && (
@@ -127,7 +128,7 @@ export default function Quotes() {
         </div>
       )}
 
-      <QuotePrint quote={printQuote} />
+      <QuotePrint branchInfo={branchMap[printQuote?.branchId]} quote={printQuote} />
     </div>
   );
 }

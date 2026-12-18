@@ -3,14 +3,15 @@
 // channel_bindings, dedup by provider_message_id, contact matching/creation,
 // idempotent status updates, and RLS-scoped reads.
 //
-// Like tenant.test.js this is gated on a reachable DATABASE_URL and skips
-// (not fails) in environments without one — but when you have Postgres up
-// (npm run db:up && npm run db:migrate) this is the proof the webhook→DB
-// path holds. It uses the restricted midas_app role, never superuser.
-import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
+// Runs only against an explicitly disposable database. See docs/CRM_PERSISTENCE.md.
+// The owner resets fixtures, while application queries use the restricted role.
+import { describe, it, expect, beforeEach, afterAll } from 'vitest';
+import request from 'supertest';
+import { createHmac } from 'node:crypto';
+import { createApp } from '../app.js';
 import { getPool, closePool, withTenantContext } from '../db/pool.js';
 
-const OWNER_URL = process.env.TEST_OWNER_URL || 'postgres://midas:midas@localhost:5432/midas_connect';
+const OWNER_URL = process.env.TEST_OWNER_URL;
 
 process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgres://midas_app:midas@localhost:5432/midas_connect';
 // pool.js is imported via messages.js -> pool.js; point its default away from
@@ -18,7 +19,17 @@ process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgres://midas_app:mid
 const { persistInboundBatch, persistOutboundMessage, updateMessageStatus, listInboxThreads, normalizePhone } = await import('../db/messages.js');
 
 let dbAvailable = false;
-try { await getPool().query('SELECT 1'); dbAvailable = true; } catch { dbAvailable = false; }
+// Never truncate a developer or staging database on an ordinary test run.
+if (process.env.MIDAS_DISPOSABLE_TEST_DB === '1') {
+  if (!OWNER_URL) throw new Error('Set TEST_OWNER_URL for the disposable database');
+  const admin = new URL(OWNER_URL);
+  const app = new URL(process.env.DATABASE_URL);
+  if (admin.host !== app.host || admin.pathname !== app.pathname || admin.username === app.username) {
+    throw new Error('Use separate roles on the same disposable PostgreSQL database');
+  }
+  await getPool().query('SELECT 1');
+  dbAvailable = true;
+}
 
 // Owner pool (superuser) only for test cleanup — never for assertions.
 let owner;
@@ -45,7 +56,10 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-  if (owner) await owner.end();
+  if (owner) {
+    await owner.query((await import('node:fs')).readFileSync('server/db/seed.sql','utf8'));
+    await owner.end();
+  }
   await closePool();
 });
 
@@ -136,5 +150,87 @@ describe.runIf(dbAvailable)('webhook → DB persistence (real Postgres)', () => 
     expect(paarlNames).toContain('Paarl C');
     expect(paarlNames).not.toContain('Bredas C');
     expect(bredas.map((t) => t.customerName)).toContain('Bredas C');
+  });
+});
+
+
+describe.runIf(dbAvailable)('webhook → /api/inbox for a real logged-in user (real Postgres)', () => {
+  it('routes a signed WhatsApp webhook to the bound branch and serves it to that branch\'s staff only', async () => {
+    const app = createApp();
+    // Configure the WhatsApp adapter exactly like app.test.js does.
+    process.env.WHATSAPP_ACCESS_TOKEN = 'tok';
+    process.env.WHATSAPP_PHONE_NUMBER_ID = '106540352242922';
+    process.env.WHATSAPP_VERIFY_TOKEN = 'my-verify-token';
+    process.env.WHATSAPP_APP_SECRET = 'my-app-secret';
+    process.env.INTERNAL_API_KEY = 'test-internal-key';
+    process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-secret-not-for-production';
+    const { _resetAdapters } = await import('../adapters.js');
+    _resetAdapters();
+
+    const payload = {
+      entry: [{ changes: [{ field: 'messages', value: {
+        metadata: { phone_number_id: '106540352242922', display_phone_number: 'display 27211112222' },
+        contacts: [{ profile: { name: 'Deon Fourie' }, wa_id: '27821112222' }],
+        messages: [{ from: '27821112222', id: 'wamid.e2e1', timestamp: '1749416383', type: 'text', text: { body: 'Hi, brake pads?' } }],
+      } }] }],
+    };
+    const rawBody = JSON.stringify(payload);
+    const signature = 'sha256=' + createHmac('sha256', 'my-app-secret').update(rawBody).digest('hex');
+    const postRes = await request(app).post('/webhooks/whatsapp')
+      .set('Content-Type', 'application/json').set('x-hub-signature-256', signature).send(rawBody);
+    expect(postRes.status).toBe(200);
+
+    // Paarl staff sees the routed conversation.
+    const paarlLogin = await request(app).post('/api/auth/login')
+      .send({ email: 'staff@paarl.midasconnect.demo', password: 'demo1234' });
+    expect(paarlLogin.status).toBe(200);
+    const paarlCookie = paarlLogin.headers['set-cookie'][0].split(';')[0];
+    const paarlInbox = await request(app).get('/api/inbox')
+      .set('Cookie', paarlCookie);
+    expect(paarlInbox.status).toBe(200);
+    const paarlNames = paarlInbox.body.map((t) => t.customerName);
+    expect(paarlNames).toContain('Deon Fourie');
+    const paarlThread = paarlInbox.body.find((t) => t.customerName === 'Deon Fourie');
+    expect(paarlThread.messages.some((m) => m.text === 'Hi, brake pads?')).toBe(true);
+
+    // Exercise the real adapter and API, replacing only the external Graph transport.
+    const { getWhatsAppAdapter } = await import('../adapters.js');
+    const adapter = getWhatsAppAdapter();
+    let sends = 0;
+    adapter.fetchImpl = async () => {
+      sends++;
+      return { ok: true, json: async () => ({ messages: [{ id: 'wamid.accepted' }] }) };
+    };
+    const snapshot = async () => (await request(app).get('/api/crm').set('Cookie', paarlCookie).expect(200)).body;
+    const thread = (await snapshot()).enquiries.find(e => e.thread.some(m => m.providerMessageId === 'wamid.e2e1'));
+    const reply = key => request(app).post('/api/send').set('Cookie', paarlCookie).set('Origin', 'http://localhost:5174')
+      .send({ id: thread.id, text: 'In stock', key }).expect(200);
+    const results = await Promise.all([reply('same-request-0001'), reply('same-request-0001')]);
+    expect(results.some(r => r.body.status === 'sent')).toBe(true);
+    expect(sends).toBe(1);
+    const receipt = async status => {
+      const body = JSON.stringify({entry:[{changes:[{field:'messages',value:{
+        metadata:{phone_number_id:'106540352242922'},
+        statuses:[{id:'wamid.accepted',recipient_id:'27821112222',timestamp:'1749416384',status}]
+      }}]}]});
+      const sig = createHmac('sha256','my-app-secret').update(body).digest('hex');
+      await request(app).post('/webhooks/whatsapp').set('Content-Type','application/json')
+        .set('x-hub-signature-256','sha256='+sig).send(body).expect(200);
+      return (await snapshot()).enquiries.find(e=>e.id===thread.id).thread.find(m=>m.providerMessageId==='wamid.accepted').status;
+    };
+    expect(await receipt('delivered')).toBe('delivered');
+    expect(await receipt('read')).toBe('read');
+    expect(await receipt('sent')).toBe('read');
+    adapter.fetchImpl = async () => { throw new Error('offline'); };
+    expect((await reply('network-loss-0002')).body.status).toBe('failed');
+
+    // Bredasdorp staff does NOT see Paarl's conversation (RLS).
+    const bredasLogin = await request(app).post('/api/auth/login')
+      .send({ email: 'staff@bredasdorp.midasconnect.demo', password: 'demo1234' });
+    const bredasCookie = bredasLogin.headers['set-cookie'][0].split(';')[0];
+    const bredasInbox = await request(app).get('/api/inbox')
+      .set('Cookie', bredasCookie);
+    expect(bredasInbox.status).toBe(200);
+    expect(bredasInbox.body.map((t) => t.customerName)).not.toContain('Deon Fourie');
   });
 });

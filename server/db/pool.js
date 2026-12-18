@@ -36,18 +36,16 @@ export function getPool() {
  * @returns {Promise<T>}
  * @template T
  */
-export async function withTenantContext({ branchId, isHqAdmin }, fn) {
+export async function withTenantContext({ branchId, isHqAdmin, actor, operation, audit, sessionUserId }, fn) {
   const client = await getPool().connect();
   try {
     await client.query('BEGIN');
-    // Parameterized SET LOCAL isn't supported by Postgres (SET doesn't take
-    // query params) â€” quote_literal-equivalent safety is achieved by only
-    // ever passing values we generated ourselves (a UUID/branch-id string
-    // from an authenticated JWT claim, never raw user input) and by using
-    // pg-format-style manual escaping here since these two values are
-    // narrow, known-shape identifiers, not arbitrary text.
-    await client.query(`SET LOCAL app.current_branch_id = ${pgLiteral(branchId || '')}`);
-    await client.query(`SET LOCAL app.is_hq_admin = ${pgLiteral(isHqAdmin ? 'true' : 'false')}`);
+    await client.query('SET LOCAL ROLE midas_app');
+    await client.query("SELECT set_config('app.current_branch_id',$1,true),set_config('app.is_hq_admin',$2,true),set_config('app.session_user_id',$3,true)", [branchId || '', isHqAdmin ? 'true' : 'false', sessionUserId || '']);
+    if (isHqAdmin || audit) {
+      if (!actor || !operation) throw new Error('HQ audit context required');
+      await client.query('INSERT INTO hq_audit(actor,operation,scope) VALUES ($1,$2,$3)', [actor,operation,branchId || null]);
+    }
     const result = await fn(client);
     await client.query('COMMIT');
     return result;
@@ -59,9 +57,7 @@ export async function withTenantContext({ branchId, isHqAdmin }, fn) {
   }
 }
 
-function pgLiteral(value) {
-  return `'${String(value).replace(/'/g, "''")}'`;
-}
+
 
 /** Test-only: close the pool so a test run can exit cleanly. */
 export async function closePool() {

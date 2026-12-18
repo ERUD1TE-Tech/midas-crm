@@ -10,7 +10,7 @@
 // an attacker, chooses the branch, and it is derived from channel_bindings /
 // the authenticated caller's tenant, never from unauthenticated input.
 
-import { withTenantContext, getPool } from './pool.js';
+import { withTenantContext } from './pool.js';
 
 // ---------------------------------------------------------------------------
 // Channel binding -> branch routing
@@ -21,18 +21,20 @@ import { withTenantContext, getPool } from './pool.js';
  * binding exists (the webhook should then be skipped/flagged rather than
  * guessed). providerKey is e.g. a phone_number_id, display_phone_number,
  * SendGrid `to` address, page/ig id.
- * @param {import('pg').Pool} pool
  * @param {string} channel
  * @param {string} providerKey
  * @returns {Promise<string|null>} branch_id
  */
-export async function resolveBranchForChannel(pool, channel, providerKey) {
+export async function resolveBranchForChannel(channel, providerKey) {
   if (!providerKey) return null;
-  const { rows } = await pool.query(
+  return withTenantContext({}, async client => {
+  await client.query("SELECT set_config('app.provider_key',$1,true),set_config('app.channel',$2,true)",[providerKey,channel]);
+  const { rows } = await client.query(
     'SELECT branch_id FROM channel_bindings WHERE channel = $1 AND provider_key = $2 LIMIT 1',
     [channel, providerKey],
   );
   return rows[0]?.branch_id ?? null;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -119,7 +121,7 @@ export async function persistInboundMessage(ctx, msg) {
   const branchId = ctx.branchId || ctx.defaultBranchId || null;
   if (!branchId) return { inserted: false, status: 'no-branch' };
 
-  const providerKey = ctx.providerKey || msg.contactExternalId;
+
   return withTenantContext({ branchId, isHqAdmin: false }, async (client) => {
     // Dedup: same provider message id already stored in this branch.
     if (msg.providerMessageId) {
@@ -141,22 +143,27 @@ export async function persistInboundMessage(ctx, msg) {
       `INSERT INTO customer_messages
          (branch_id, provider_message_id, channel, direction, status,
           contact_external_id, customer_id, contact_name, text, media,
-          provider_timestamp)
-       VALUES ($1,$2,$3,'in','received',$4,$5,$6,$7,$8,$9)
-       RETURNING id`,
+          provider_timestamp, source_provider_key, created_at)
+       VALUES ($1,$2,$3,'in','received',$4,$5,$6,$7,$8,$9::text,$10,COALESCE(($9::text)::timestamptz,now()))
+       ON CONFLICT (provider_message_id) WHERE provider_message_id IS NOT NULL DO NOTHING
+       RETURNING id,enquiry_id`,
       [
         branchId, msg.providerMessageId || null, msg.channel,
         msg.contactExternalId || null, customer?.id || null, customer?.name || msg.contactName || null,
-        msg.text || '', mediaJson(msg), msg.timestamp || null,
+        msg.text || '', mediaJson(msg), msg.timestamp || null, ctx.providerKey || null,
       ],
     );
+    if (!rows[0]) return { inserted: false, status: 'duplicate' };
     const messageId = rows[0].id;
+    if (msg.subject && rows[0].enquiry_id) {
+      await client.query('UPDATE enquiries SET subject=$1 WHERE id=$2', [String(msg.subject).slice(0, 500), rows[0].enquiry_id]);
+    }
 
     for (const att of extractMedia(msg)) {
       await client.query(
-        `INSERT INTO message_attachments (message_id, branch_id, type, mime, url, filename, caption)
-         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-        [messageId, branchId, att.type || 'file', att.mime || null, att.url || null, att.filename || null, att.caption || null],
+        `INSERT INTO message_attachments (message_id, branch_id, type, mime, url, filename, caption, content)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+        [messageId, branchId, att.type || 'file', att.mime || null, att.url || null, att.filename || null, att.caption || null, att.bytes || null],
       );
     }
 
@@ -173,11 +180,10 @@ export async function persistInboundMessage(ctx, msg) {
  * @returns {Promise<Array<{ direction:string, inserted:boolean, status:string }>>}
  */
 export async function persistInboundBatch(ctx, normalized) {
-  const pool = getPool();
   const branchId = ctx.branchId
-    || (ctx.providerKey ? await resolveBranchForChannel(pool, ctx.channel, ctx.providerKey) : null)
-    || ctx.defaultBranchId
+    || (ctx.providerKey ? await resolveBranchForChannel(ctx.channel, ctx.providerKey) : null)
     || null;
+  if(!branchId) return normalized.map(()=>({inserted:false,status:'no-branch'}));
   const results = [];
   for (const msg of normalized) {
     if (msg.direction === 'in') {
@@ -185,14 +191,14 @@ export async function persistInboundBatch(ctx, normalized) {
     } else {
       // Status callbacks arrive in the same batch (direction 'out'); update,
       // don't insert.
-      results.push(await updateMessageStatus(msg.providerMessageId, msg.status, branchId, msg.channel));
+      results.push(await updateMessageStatus(msg.providerMessageId, msg.status, branchId, msg.channel, msg.raw?.errors?.[0]?.title));
     }
   }
   return results;
 }
 
 function mediaJson(msg) {
-  const arr = extractMedia(msg);
+  const arr = extractMedia(msg).map(({ bytes, ...metadata }) => metadata);
   return arr.length ? JSON.stringify(arr) : null;
 }
 
@@ -212,14 +218,17 @@ const VALID_STATUSES = new Set(['received', 'sent', 'delivered', 'read', 'failed
  * @param {string|null} branchId
  * @returns {Promise<boolean>}
  */
-export async function updateMessageStatus(providerMessageId, status, branchId = null) {
+export async function updateMessageStatus(providerMessageId, status, branchId = null, channel = null, error = null) {
   if (!providerMessageId || !VALID_STATUSES.has(status)) return false;
-  const tenant = { branchId: branchId || '', isHqAdmin: !branchId };
+  if (!branchId || status === 'received') return false;
+  const tenant = { branchId };
   return withTenantContext(tenant, async (client) => {
     const { rowCount } = await client.query(
-      `UPDATE customer_messages SET status = $1, updated_at = now()
-       WHERE provider_message_id = $2 AND direction = 'out'`,
-      [status, providerMessageId],
+      `UPDATE customer_messages SET status = $1, error=CASE WHEN $1='failed' THEN coalesce($4,'Provider reported failure') ELSE NULL END, updated_at = now()
+       WHERE provider_message_id = $2 AND direction = 'out'
+       AND ($3::text IS NULL OR channel=$3)
+       AND (status='sent' OR (status='delivered' AND $1='read'))`,
+      [status, providerMessageId, channel,error],
     );
     return rowCount > 0;
   });
@@ -292,8 +301,8 @@ const INBOX_SELECT = `
  * @property {string[]} channels
  * @property {number} unread
  */
-export async function listInboxThreads({ branchId, isHqAdmin }, { limit = 200 } = {}) {
-  return withTenantContext({ branchId, isHqAdmin }, async (client) => {
+export async function listInboxThreads({ branchId, isHqAdmin, actor }, { limit = 200 } = {}) {
+  return withTenantContext({ branchId, isHqAdmin, actor, operation:"inbox" }, async (client) => {
     const { rows } = await client.query(
       `WITH ranked AS (
          SELECT m.*, ROW_NUMBER() OVER (
@@ -352,8 +361,8 @@ export async function listInboxThreads({ branchId, isHqAdmin }, { limit = 200 } 
 }
 
 /** Approved message templates for a branch (for the 24h-window template picker). */
-export async function listTemplates(branchId, isHqAdmin = false) {
-  return withTenantContext({ branchId, isHqAdmin }, async (client) => {
+export async function listTemplates(branchId, isHqAdmin = false, actor) {
+  return withTenantContext({ branchId, isHqAdmin, actor, operation:"templates" }, async (client) => {
     const { rows } = await client.query(
       `SELECT name, language, category, body FROM message_templates
        WHERE status = 'APPROVED' ORDER BY name`,

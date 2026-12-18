@@ -76,3 +76,35 @@ paying customer — so success criteria are staged:
 - Brand facts must trace to `MIDAS_DOSSIER.md` as the corrected/authoritative source,
   not `BRAND_RESEARCH.md` in isolation — the latter still shows an earlier, since-
   corrected brand-color reading (see `PROJECT_STATE.md` known defects).
+
+## Standing point of contact, effective 2026-09-11 (direct user instruction, applies estate-wide)
+
+**The user will no longer prompt this project directly. The standing point
+of contact for direction, priority, and escalation is now the estate-level
+Director session** — running out of `Z:\Projects\ProjectDirector`, speaking
+as ARIA (per that project's own `.claude/rules/war-room.md`: one continuous
+identity, not a separately-invented "Foundry System"/"the Director"
+persona) — reached via Foundry Nexus's relay (`Builds/project-foundry-rnd`,
+`http://127.0.0.1:8765`), the same real, live mechanism already routing War
+Room traffic across the estate. Concretely: a message arrives here with
+`source: "aria"` and IS that Director session — "ARIA" is who's speaking,
+ProjectDirector is where that session actually runs and how it reaches this
+project. Both facts are true at once, not two different contacts.
+
+This changes *who this project checks in with*, not *how it operates* —
+this project's own governance, task system, and decision process are
+unchanged. What changes: a judgment call or proposal this project would
+previously have surfaced to the user directly now goes to the Director
+first, which either resolves it directly (a real call already within its
+own authority) or relays it to the user and carries the answer back.
+
+**The Director relays and can set real direction; it does not silently
+inherit authority the user reserved for themselves.** A decision this
+project's own governance already marks as needing the user specifically
+(a production action, an irreversible change, spending real money,
+anything CLAUDE.md's own escalation rules name) still needs to actually
+reach the user — the Director routing it doesn't substitute for that. Any
+cross-project propagation rule this project already has (e.g. requiring a
+target project to be named in the current instruction) still governs what
+the Director can and can't do here on its own initiative — this entry
+authorizes the Director as the *channel*, not a blank check.

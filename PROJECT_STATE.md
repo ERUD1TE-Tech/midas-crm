@@ -1,3 +1,10 @@
+## Live inbox update 2026-12-18
+
+Branch-specific sender selection, secure attachment downloads, pending-send review,
+Microsoft 365 delta sync, same-origin startup and account provisioning are implemented.
+Live provider delivery and a production PostgreSQL deployment still require real
+credentials and rollout verification. See docs/LIVE_ROLLOUT.md.
+
 # Project State
 
 > Mutable. Reflects actual repository state, not aspiration. Kept concise — this is a
@@ -5,7 +12,18 @@
 > queue and `docs/autonomous-session-report.md` (generated per autonomous run) for
 > session-level history.
 
-**Last meaningful state transition:** 2026-08-29 — steward mode activated to
+## Snapshot 2026-12-10 (handoff to a new Claude account and IDE). Read this first.
+
+- **What it is:** MIDAS Connect is a pitch-stage omnichannel CRM demo for MIDAS, a South African auto-parts franchise. It's a React/Vite frontend plus an Express server.
+- **Connectors:** WhatsApp, Email (SendGrid), Facebook and Instagram are built and tested. The real provider adapters are tested only against mocked APIs; no live accounts exist. Outlook is **not** built (PROJECT_TASKS T14).
+- **Multi-tenant login** (tenant = branch, Postgres RLS) is built. Its RLS was verified against a live Neon Postgres on 2026-09-09.
+- **Login status:** only login, `/api/branches/me` and `/api/enquiries` are live. The rest of the UI still runs on mock/localStorage data that's partitioned per tenant (T12).
+- **Verified 2026-12-10:** `npx vitest run` → 95 passed, 8 skipped (103). The 8 skipped are the live-Postgres RLS proofs, which skip when there's no `DATABASE_URL`. `npm run build` → succeeds.
+- **Export:** on 2026-11-24 the connector layer was exported as a standalone package to `Z:\Projects\MarineDynamics CRM\social-connector\` (59/59 tests passing there).
+- **Not committed:** the working tree has uncommitted changes. Some came from an outside template sync; others are this handoff's doc edits. See `HANDOFF.md` and PROJECT_TASKS T15.
+- **Where to start:** `HANDOFF.md`. History below is kept as written at the time; where an older bullet contradicts this snapshot, this snapshot wins.
+
+**Earlier state transition (historical):** 2026-08-29 — steward mode activated to
 drive MIDAS Connect toward commercial-ready completion, starting with the
 social connectors. First cycle delivered a tested, working connector
 architecture (see below). The template was then updated to reveal a shared,
@@ -86,14 +104,15 @@ Verified by reading `src/` and running the dev server:
   Postgres schema + Row-Level Security policies, bcrypt+JWT auth, a
   branch-scoped `/api/enquiries` endpoint, and a frontend login screen +
   route guard (`src/auth/`). See `docs/MULTI_TENANCY.md` for full design.
-  **Code-complete and unit/mock-tested, but NOT verified against a live
-  Postgres** — Docker Desktop crashes on launch on this machine (reproduced
-  twice; D3/T11 in DEFERRED_DECISIONS.md / PROJECT_TASKS.md). Only login +
-  one demo endpoint are live-wired; the rest of the app still runs on
-  `MidasContext`'s mock/localStorage data (T12).
-- 94 tests total (86 passing, 8 skipped — the real-Postgres RLS proof tests
-  in `server/__tests__/tenant.test.js`, correctly skipping rather than
-  falsely passing since no DB is reachable right now).
+  **Verified against a live Neon Postgres on 2026-09-09** (T11 / D3). Docker
+  Desktop still crashes on this machine, so Neon was used instead. Two real
+  bugs were found and fixed; see LESSONS.md. Only login, `/api/branches/me`
+  and `/api/enquiries` are live-wired. The rest of the app still runs on
+  `MidasContext`'s mock/localStorage data, which is partitioned per tenant
+  (T13 done, T12 open).
+- Tests as of 2026-12-10: 103 total (95 passing, 8 skipped). The skipped
+  ones are the live-Postgres RLS proofs in `server/__tests__/tenant.test.js`;
+  they skip when no `DATABASE_URL` is reachable.
 - **New (2026-08-29): demo state now survives a page reload.**
   `src/persistence/localStorageStore.js` (defensive — never throws, even if
   storage is blocked/full) + `MidasContext.jsx` hydrates from it on mount and

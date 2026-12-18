@@ -9,7 +9,10 @@
     "preview": "vite preview",
     "test": "vitest run",
     "db:up": "docker compose -f server/db/docker-compose.yml up -d",
-    "db:migrate": "node server/db/migrate.js"
+    "db:migrate": "node server/db/migrate.js",
+    "user:disable": "node --env-file-if-exists=server/.env server/db/disable-user.js",
+    "start": "node --env-file-if-exists=server/.env server/start.js",
+    "dev:api": "node --env-file-if-exists=server/.env server/index.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -27,6 +30,7 @@
     "recharts": "^2.12.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^18.3.11",
     "@types/react-dom": "^18.3.1",

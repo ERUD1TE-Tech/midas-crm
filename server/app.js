@@ -10,35 +10,52 @@
 // as the final hosting choice) — kept deliberately small and framework-thin
 // so swapping hosting later isn't a rewrite.
 
+import { crmRoutes } from './routes/crm.js';
 import express from 'express';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+import { timingSafeEqual } from 'node:crypto';
 import cors from 'cors';
 import multer from 'multer';
-import { getWhatsAppAdapter, getEmailAdapter, getFacebookAdapter, getInstagramAdapter } from './adapters.js';
-import { emailWebhookSecretFromEnv, internalApiKeyFromEnv } from './config.js';
+import { getWhatsAppAdapter, getEmailAdapter, getFacebookAdapter, getInstagramAdapter, getSenderAdapter, getWebhookAdapters } from './adapters.js';
+import { emailWebhookSecretFromEnv } from './config.js';
 import { createTenantRouter } from './routes/tenant.js';
+import { requireAuth } from './auth.js';
+import { checkDatabaseReadiness } from './production.js';
 
-/**
- * Protects /api/* (send + read-messages) — the only routes here with no
- * provider-side signature/secret check of their own. Unlike the per-channel
- * adapters (missing config -> 501 for that channel only), a missing
- * INTERNAL_API_KEY disables *all* of /api/* — there is no safe "open"
- * default for an endpoint that can send real messages or read the message
- * log, so this fails closed rather than fails open.
- */
-function requireApiKey(req, res, next) {
-  const expected = internalApiKeyFromEnv();
-  if (!expected) return res.status(501).json({ error: 'INTERNAL_API_KEY not configured — /api/* is disabled' });
+import {
+  persistInboundBatch, listInboxThreads, listTemplates,
+  getLastContactMessageAt,
+} from './db/messages.js';
 
-  const header = req.get('authorization') || '';
-  const provided = header.startsWith('Bearer ') ? header.slice(7) : null;
-  if (provided !== expected) return res.sendStatus(401);
-  next();
+function receiveKeyFor(channel, req) {
+  const b = req.body || {};
+  try {
+    switch (channel) {
+      case 'whatsapp': {
+        const value = b?.entry?.[0]?.changes?.[0]?.value || {};
+        return value?.metadata?.phone_number_id
+          || value?.metadata?.display_phone_number
+          || null;
+      }
+      case 'facebook':
+      case 'instagram': {
+        const event = b?.entry?.[0]?.messaging?.[0] || {};
+        return event?.recipient?.id || null;
+      }
+      case 'email':
+        return typeof b.to === 'string' ? (b.to.match(/<([^<>]+)>/)?.[1] || b.to).trim().toLowerCase() : null;
+      default:
+        return null;
+    }
+  } catch {
+    return null;
+  }
 }
-
-const upload = multer(); // parses multipart/form-data into req.body, no disk storage
 
 export function createApp() {
   const app = express();
+  const upload=multer({limits:{fields:100,fieldSize:1048576,files:10,fileSize:5*1024*1024}});
 
   // The frontend (Vite dev server / a deployed static build) runs on a
   // different origin than this API, so the browser needs an explicit CORS
@@ -46,13 +63,11 @@ export function createApp() {
   // blocked before it reaches any route below. Scoped to a specific origin
   // (not a wildcard) since /api/* carries bearer-token auth.
   const corsOrigin = process.env.CORS_ORIGIN || 'http://localhost:5174';
-  app.use(cors({ origin: corsOrigin }));
+  app.use(cors({ origin: corsOrigin, credentials: true }));
 
-  // In-memory inbox for received messages — this server has no database yet;
-  // it exists to prove the webhook -> normalize -> "somewhere the frontend
-  // can read it" path works end-to-end, not as a real persistence layer.
-  const receivedMessages = [];
 
+
+  crmRoutes(app);
   app.get('/healthz', (req, res) => {
     res.json({
       status: 'ok',
@@ -64,6 +79,14 @@ export function createApp() {
       },
     });
   });
+  app.get('/readyz', async (_req, res) => {
+    try {
+      await checkDatabaseReadiness();
+      res.json({ status: 'ready' });
+    } catch {
+      res.status(503).json({ status: 'unavailable' });
+    }
+  });
 
   // --- WhatsApp / Facebook / Instagram ---------------------------------
   // All three share Meta's generic Graph API Webhooks mechanism: a GET
@@ -73,33 +96,50 @@ export function createApp() {
   // One route-registration helper, three adapters — avoids three near-
   // identical copies of the same route logic.
   function registerMetaWebhook(path, getAdapterFn) {
-    app.get(path, (req, res) => {
-      const adapter = getAdapterFn();
-      if (!adapter) return res.status(501).json({ error: `${path} adapter not configured` });
+    const channel = path.split('/').pop(); // '/webhooks/whatsapp' -> 'whatsapp'
 
-      const result = adapter.verifyWebhook({
-        mode: req.query['hub.mode'],
-        verifyToken: req.query['hub.verify_token'],
-        challenge: req.query['hub.challenge'],
-      });
+    app.get(path, (req, res) => {
+      const candidates = [getAdapterFn(), ...getWebhookAdapters(channel)].filter(Boolean);
+      if (!candidates.length) return res.status(501).json({ error: `${path} adapter not configured` });
+      const result = candidates.map(adapter => adapter.verifyWebhook({
+          mode: req.query['hub.mode'],
+          verifyToken: req.query['hub.verify_token'],
+          challenge: req.query['hub.challenge'],
+        })).find(value => value !== false && value != null) ?? false;
       if (result === false) return res.sendStatus(403);
       res.status(200).send(result);
     });
 
     app.post(path,
       express.json({ verify: (req, _res, buf) => { req.rawBody = buf.toString('utf8'); } }),
-      (req, res) => {
-        const adapter = getAdapterFn();
-        if (!adapter) return res.status(501).json({ error: `${path} adapter not configured` });
-
-        const verified = adapter.verifyWebhook({
-          signatureHeader: req.get('x-hub-signature-256'),
-          rawBody: req.rawBody,
-        });
-        if (!verified) return res.sendStatus(403);
-
-        const normalized = adapter.normalizeInbound(req.body);
-        receivedMessages.push(...normalized);
+      async (req, res) => {
+        // Verify the complete envelope first, then resolve each receiving account separately.
+        const key=channel==='whatsapp'?'changes':'messaging';
+        const events = [];
+        for(const entry of req.body.entry||[]){
+          for(const event of entry[key]||[]){
+            if(event.message?.is_echo) continue;
+            const body={...req.body,entry:[{...entry,[key]:[event]}]};
+            const providerKey=receiveKeyFor(channel,{body});
+            const adapter = providerKey ? getSenderAdapter(channel, providerKey) : getAdapterFn();
+            if (!adapter) return res.sendStatus(503);
+            if (!adapter.verifyWebhook({ signatureHeader: req.get('x-hub-signature-256'), rawBody: req.rawBody }))
+              return res.sendStatus(403);
+            events.push({ event, body, providerKey, adapter });
+          }
+        }
+        if (!events.length) {
+          const adapter = getAdapterFn();
+          if (!adapter) return res.sendStatus(503);
+          if (!adapter.verifyWebhook({ signatureHeader: req.get('x-hub-signature-256'), rawBody: req.rawBody })) return res.sendStatus(403);
+        }
+        for (const { event, body, providerKey, adapter } of events) {
+            const normalized=adapter.normalizeInbound(body);
+            for(const mid of event.delivery?.mids||[]) normalized.push({direction:'out',channel,providerMessageId:mid,status:'delivered'});
+            if(event.read?.mid) normalized.push({direction:'out',channel,providerMessageId:event.read.mid,status:'read'});
+            const results=await persistInboundBatch({channel,providerKey},normalized);
+            if(results.some(r=>r?.status==='no-branch')) return res.sendStatus(503);
+        }
         res.sendStatus(200);
       });
   }
@@ -110,45 +150,76 @@ export function createApp() {
 
   // --- Email (SendGrid Inbound Parse) ---------------------------------
 
-  app.post('/webhooks/email', upload.none(), (req, res) => {
-    const adapter = getEmailAdapter();
-    if (!adapter) return res.status(501).json({ error: 'email adapter not configured' });
+  app.post('/webhooks/email', (req, res, next) => {
+    const expected = emailWebhookSecretFromEnv();
+    if (!expected) return res.sendStatus(503);
+    const a = Buffer.from(expected), b = Buffer.from(String(req.query.secret || ''));
+    if (a.length !== b.length || !timingSafeEqual(a, b)) return res.sendStatus(403);
+    next();
+  }, upload.any(), async (req, res) => {
+    const adapter = getSenderAdapter('email', receiveKeyFor('email', req)) || getEmailAdapter();
+    if (!adapter || adapter.provider === 'outlook') return res.status(501).json({ error: 'SendGrid adapter not configured' });
 
     const expectedSecret = emailWebhookSecretFromEnv();
-    if (expectedSecret) {
+    if (!expectedSecret) return res.sendStatus(503);
+    {
       const verified = adapter.verifyWebhook({ sharedSecret: req.query.secret, expectedSecret });
       if (!verified) return res.sendStatus(403);
     }
 
     const normalized = adapter.normalizeInbound(req.body);
-    receivedMessages.push(...normalized);
+    if (normalized[0] && req.files?.length) {
+      normalized[0].media = req.files.map(file => ({
+        type: 'file', mime: file.mimetype, filename: file.originalname, bytes: file.buffer,
+      }));
+    }
+    const results=await persistInboundBatch({ channel: 'email', providerKey: receiveKeyFor('email', req) }, normalized);
+    if(results.some(r=>r?.status==='no-branch')) return res.sendStatus(503);
     res.sendStatus(200);
   });
 
-  // --- Outbound send (frontend calls this instead of holding adapters) --
+  // --- Real inbox: RLS-scoped conversations + templates for logged-in users --
 
-  app.post('/api/send', requireApiKey, express.json(), async (req, res) => {
-    const { channel, ...msg } = req.body || {};
-    const adapterGetters = {
-      whatsapp: getWhatsAppAdapter, email: getEmailAdapter,
-      facebook: getFacebookAdapter, instagram: getInstagramAdapter,
-    };
-    const adapter = adapterGetters[channel]?.();
-    if (!adapter) return res.status(501).json({ error: `"${channel}" adapter not configured or unknown` });
-
-    const result = await adapter.sendMessage(msg);
-    res.status(result.status === 'sent' ? 200 : 502).json(result);
+  app.get('/api/inbox', requireAuth, async (req, res) => {
+    try {
+      const isHqAdmin = req.user.role === 'hq_admin';
+      const threads = await listInboxThreads({ actor:req.user.id, branchId: req.user.branchId, isHqAdmin });
+      res.json(threads);
+    } catch (err) {
+      res.status(500).json({ error: `inbox load failed: ${err.message}` });
+    }
   });
 
-  // --- Demo/debug surface for received messages ------------------------
+  app.get('/api/templates', requireAuth, async (req, res) => {
+    try {
+      const isHqAdmin = req.user.role === 'hq_admin';
+      const templates = await listTemplates(req.user.branchId, isHqAdmin, req.user.id);
+      res.json(templates);
+    } catch (err) {
+      res.status(500).json({ error: `template load failed: ${err.message}` });
+    }
+  });
 
-  app.get('/api/messages', requireApiKey, (req, res) => res.json(receivedMessages));
+  // 24h-window status for the composer: is this contact still inside it?
+  app.get('/api/messages/window', requireAuth, async (req, res) => {
+    try {
+      const { contact } = req.query;
+      const lastAt = await getLastContactMessageAt({ branchId: req.user.branchId, contactExternalId: contact });
+      const withinWindow = !!lastAt && (Date.now() - new Date(lastAt).getTime()) < 24 * 60 * 60 * 1000;
+      res.json({ lastCustomerMessageAt: lastAt, withinWindow });
+    } catch (err) {
+      res.status(500).json({ error: `window check failed: ${err.message}` });
+    }
+  });
 
   // --- Multi-tenant login + branch-scoped data (RLS-enforced) ----------
-  // Distinct namespace/auth model from the routes above: those use a
-  // single shared INTERNAL_API_KEY (one bot/integration credential);
-  // these use per-user JWT sessions (one login per human, one branch each).
   app.use('/api', createTenantRouter());
+
+  // Serve the built workspace from the same origin as the API in production.
+  if (process.env.NODE_ENV === 'production') {
+    const dist = resolve(dirname(fileURLToPath(import.meta.url)), '../dist');
+    app.use(express.static(dist));
+  }
 
   return app;
 }

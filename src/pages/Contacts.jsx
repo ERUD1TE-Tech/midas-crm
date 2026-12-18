@@ -1,8 +1,8 @@
 // src/pages/Contacts.jsx — Respond.io-style contact database (everyone who messaged the store)
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, Car, Tag, X, MessageSquare, Wrench, User, Search } from 'lucide-react';
-import { channelMeta } from '../data/enquiries';
+import { Users, X, MessageSquare, Search } from 'lucide-react';
+import { channelMeta } from '../config/channels';
 import { useMidas } from '../context/MidasContext';
 import ChannelIcon from '../components/ChannelIcon';
 
@@ -33,7 +33,7 @@ export default function Contacts() {
     });
     return Object.values(byName).map(c => {
       const acct = customers.find(x => x.id === c.customerId);
-      return { ...c, channels: [...c.channels], tags: [...c.tags], type: acct?.type || 'retail', accountNo: acct?.accountNo, phone: acct?.phone, email: acct?.email };
+      return { ...c, channels: [...c.channels], tags: [...c.tags], phone: acct?.phone, email: acct?.email };
     }).sort((a, b) => new Date(b.lastAt) - new Date(a.lastAt));
   }, [enquiries, customers]);
 
@@ -50,7 +50,7 @@ export default function Contacts() {
       <div className="page-header">
         <div className="page-header-left">
           <h2>Contacts</h2>
-          <p>{contacts.length} people have messaged Midas Bredasdorp · merged across every channel</p>
+          <p>{contacts.length} contacts from conversations in this branch</p>
         </div>
         <div className="input-icon-wrap" style={{ width: 260 }}>
           <Search size={15} className="icon" />
@@ -79,7 +79,6 @@ export default function Contacts() {
                       <div className="conv-avatar" style={{ width: 32, height: 32, fontSize: 11, background: c.color + '22', color: c.color }}>{c.initials}</div>
                       <div>
                         <div>{c.name}</div>
-                        {c.type === 'trade' && <div style={{ fontSize: 10.5, color: 'var(--brand-soft)' }}><Wrench size={9} /> Trade · {c.accountNo}</div>}
                       </div>
                     </div>
                   </td>

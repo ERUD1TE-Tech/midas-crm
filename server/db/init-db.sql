@@ -1,4 +1,4 @@
-﻿-- server/db/init-db.sql — runs on a fresh local Postgres volume (docker compose).
+-- server/db/init-db.sql — runs on a fresh local Postgres volume (docker compose).
 --
 -- Creates the restricted application role that RLS can actually constrain.
 -- The compose superuser (midas) owns the tables and carries BYPASSRLS, which

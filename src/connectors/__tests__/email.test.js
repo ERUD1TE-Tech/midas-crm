@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import { normalizeEmailInbound, buildEmailSendPayload } from '../email/normalize.js';
-import { EmailMockAdapter } from '../email/mockAdapter.js';
 import { EmailRealAdapter } from '../email/realAdapter.js';
 import { AdapterNotConfiguredError } from '../base/ChannelAdapter.js';
 
@@ -49,18 +48,6 @@ describe('buildEmailSendPayload', () => {
       subject: 'Re: order',
       content: [{ type: 'text/plain', value: 'Ships tomorrow.' }],
     });
-  });
-});
-
-describe('EmailMockAdapter', () => {
-  it('round-trips a full send + inbound-simulate cycle', async () => {
-    const adapter = new EmailMockAdapter();
-    const sendResult = await adapter.sendMessage({ to: 'jane@customer.com', subject: 'Quote', text: 'See attached.' });
-    expect(sendResult.status).toBe('sent');
-
-    const inbound = adapter.simulateInbound({ from: 'jane@customer.com', text: 'Thanks, approved.' });
-    expect(inbound[0].text).toBe('Thanks, approved.');
-    expect(inbound[0].contactExternalId).toBe('jane@customer.com');
   });
 });
 
